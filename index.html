@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="icon.png">
 <title>Flappy Rola</title>
 <style>
-html,body{margin:0;padding:0;background:#00ccff;height:100%;width:100%;overflow:hidden;position:fixed;inset:0;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;padding:0;background:linear-gradient(to bottom,#00ccff 0%,#00ccff 92%,#ffde79 92%,#ffde79 100%);height:100%;width:100%;overflow:hidden;position:fixed;inset:0;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
 body{display:flex;align-items:center;justify-content:center}
 #wrap{position:fixed;top:0;left:0;right:0;bottom:auto;margin:0 auto;width:100vw;height:calc(100vh + env(safe-area-inset-top,0px));height:calc(100lvh + env(safe-area-inset-top,0px))}
 canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -33,7 +33,7 @@ var W=640,H=960,GROUND_Y=800;
 // centralizado com offset OFF_Y. Logica/coordenadas/toque seguem em 640x960;
 // as faixas acima/abaixo viram cenario continuo (ceu/terra), sem barras.
 var VIEW_H=960,OFF_Y=0;
-var DIAG='v10 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover na v11)
+var DIAG='v11 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
 function resizeView(){
   var wrap=document.getElementById('wrap');
   // iOS standalone com black-translucent: a pagina sobe sob a barra de
@@ -88,7 +88,7 @@ function resizeView(){
     if(typeof fadeCanvas!=='undefined'){fadeCanvas.width=W;fadeCanvas.height=VIEW_H;}
   }
   // Marcador temporario: medidas reais do aparelho para o print do Rodrigo.
-  DIAG='v10 i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
+  DIAG='v11 i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
        ' w'+(wrap.clientHeight||0)+' st'+(standalone?1:0);
   var visCss=Math.min(ih,Math.max(window.innerHeight||0,(window.screen&&window.screen.height)||0));
   DIAG_VIS=Math.max(60,Math.min(VIEW_H,Math.round(visCss*W/(wrap.clientWidth||iw||W))));
@@ -147,6 +147,12 @@ function drawPixelated(im,cx,cy,w,h,block,alpha){
 
 // ---------- audio: WebAudio buffers decoded once ----------
 var AC=null,buffers={},bgmSource=null,bgmGain=null,bgmOn=true,fxOn=true,falando=false,falaToken=0,audioStarted=false;
+// v11: sequencia sonora da intro sem sobreposicao. A BGM so entra depois
+// do intromc terminar E da home aparecer (frame 207), o que for mais tarde.
+// Antes a BGM comecava assim que o track2 decodificava, ainda na intro,
+// por cima do f2fintro (5,82s, frame 10) e do intromc (3,25s, frame 94):
+// era o 'tudo misturado' relatado. bgmAllowed trava o startBGM ate la.
+var bgmAllowed=false,introSeq={stage:0,f2fNode:null,mcEnd:0,homeAt:0};
 var FX={0:'intromc',1:'f2fintro',4:'Moeda',5:'PowerUp',6:'exploding',7:'Pulo',8:'laser',9:'ground',10:'chackpow',11:'tataclclclapow',12:'tatatataapow',13:'chesusssshaha',14:'tomelirolaaaahehehehe',15:'comerbundacaninho',16:'rolanobird',17:'rolacaninhopelado',18:'rolarecordrolaponto',20:'flappyrolaTitle',21:'gostomoedinhasoro',22:'hoooowrolinha',23:'nascinasci',25:'passarinhofiodaputa',26:'quantodinheiro',29:'risadatomeli3',30:'metal',31:'trasnform',32:'pause',33:'gameover',34:'prestaatencao',35:'avanca',36:'volta'};
 function initAudio(){
   if(audioStarted){if(AC&&AC.state==='suspended')AC.resume();return;}
@@ -157,22 +163,23 @@ function initAudio(){
     var names={};for(var k in FX)names[FX[k]]=1;names['track2']=1;
     Object.keys(names).forEach(function(n){
       fetch('assets/sounds/'+n+'.mp3').then(function(r){return r.arrayBuffer();}).then(function(ab){return AC.decodeAudioData(ab);}).then(function(buf){
-        buffers[n]=buf;if(n==='track2')startBGM();
+        buffers[n]=buf;if(n==='track2'&&bgmAllowed)startBGM();
       }).catch(function(){});
     });
   }catch(e){}
 }
 function startBGM(){
-  if(!AC||!buffers['track2']||bgmSource)return;
+  if(!bgmAllowed||!AC||!buffers['track2']||bgmSource)return;
   bgmSource=AC.createBufferSource();bgmSource.buffer=buffers['track2'];bgmSource.loop=true;
   bgmSource.connect(bgmGain);bgmSource.start();
   bgmGain.gain.value=bgmOn?(screen==='game'?0.3:0.6):0;
 }
 function setBGMVol(v){if(bgmGain)bgmGain.gain.value=bgmOn?v:0;}
-function tocaSom(n){
+function tocaSom(n,out){
   if(!fxOn||!AC||!buffers[FX[n]])return 0;
   var src=AC.createBufferSource();src.buffer=buffers[FX[n]];
   var g=AC.createGain();g.gain.value=(n===4?0.6:1);src.connect(g);g.connect(AC.destination);
+  if(out){out.src=src;out.gain=g;}
   falando=true;var tk=++falaToken;
   src.onended=function(){if(tk===falaToken)falando=false;};
   src.start();
@@ -842,10 +849,37 @@ function changeSel(dir){
   selIndex=(selIndex+dir+5)%5;selAnim=8;selDir=dir;falando=false;falaToken++;
   var v=CHARS[selIndex].voice;if(v>=0)tocaSom(v);
 }
-function startIntro(){screen='intro';introFrame=0;introSounds={};}
+function startIntro(){screen='intro';introFrame=0;introSounds={};introSeq={stage:0,f2fNode:null,mcEnd:0,homeAt:0};}
+// Ordem com respiro: f2fintro sozinho (frame 10) -> fade-out dele e intromc
+// sozinho (frame 94; o f2f dura 5,82s e ainda estaria tocando) -> BGM +
+// voz do titulo so depois do intromc acabar e da home (frame 207).
+// Se um buffer ainda nao decodificou no seu frame, espera decodificar sem
+// disparar junto com o proximo; se passar da janela, pula o som atrasado.
+function introAudioStep(){
+  var now=AC?AC.currentTime:0;
+  if(introSeq.stage===0&&screen==='intro'&&introFrame>=10){
+    if(buffers[FX[1]]){var node={};tocaSom(1,node);introSeq.f2fNode=node;introSeq.stage=1;}
+    else if(introFrame>=90)introSeq.stage=1; // nao decodificou a tempo: pula, nao acumula
+  }
+  if(introSeq.stage===1&&screen==='intro'&&introFrame>=94){
+    if(buffers[FX[0]]){
+      if(introSeq.f2fNode&&introSeq.f2fNode.gain&&AC){
+        var g=introSeq.f2fNode.gain.gain;g.cancelScheduledValues(now);
+        g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+0.25);
+        try{introSeq.f2fNode.src.stop(now+0.3);}catch(e){}
+      }
+      var dur=tocaSom(0);introSeq.mcEnd=now+(dur||3.25);introSeq.stage=2;
+    }else if(introFrame>=200)introSeq.stage=2; // intromc nao veio: nao trava a BGM
+  }
+  if(introSeq.stage===2&&introSeq.homeAt&&now>=introSeq.mcEnd+0.15){
+    introSeq.stage=3;bgmAllowed=true;startBGM();
+    if(!homeTitlePlayed){homeTitlePlayed=true;setTimeout(function(){tocaSom(20);},400);}
+  }
+}
 function goHome(){
   screen='home';overlay=null;setBGMVol(0.6);
-  if(!homeTitlePlayed){homeTitlePlayed=true;setTimeout(function(){tocaSom(20);},400);}
+  if(!introSeq.homeAt)introSeq.homeAt=AC?AC.currentTime:1;
+  if(introSeq.stage>=3&&!homeTitlePlayed){homeTitlePlayed=true;setTimeout(function(){tocaSom(20);},400);}
 }
 function pressById(id){
   for(var i=buttons.length-1;i>=0;i--)if(buttons[i].id===id){startPressedFx(buttons[i]);break;}
@@ -905,21 +939,20 @@ function loop(ts){
     if(selAnim>0)selAnim--;
     if(screen==='intro'){
       introFrame++;
-      if(introFrame===10&&!introSounds[1]){introSounds[1]=1;tocaSom(1);}
-      if(introFrame===94&&!introSounds[0]){introSounds[0]=1;tocaSom(0);}
       if(introFrame>=207)goHome();
     }else if(screen==='home'||screen==='select'||screen==='extras'){
       scrollX+=8*difficulty;cityX+=2*difficulty;
     }else if(screen==='game'&&G&&overlay!=='pause'){
       stepGame();
     }
+    introAudioStep();
     if(crossfade){crossfade.t++;if(crossfade.t>=crossfade.dur)crossfade=null;}
   }
   draw();
   drawDiag();
 }
 function drawDiag(){
-  // Temporario (v10): canto inferior esquerdo, dentro da area visivel.
+  // Temporario (v11): canto inferior esquerdo, dentro da area visivel.
   ctx.save();ctx.setTransform(1,0,0,1,0,0);
   ctx.font='bold 26px monospace';ctx.textAlign='left';ctx.textBaseline='alphabetic';
   var tw=ctx.measureText(DIAG).width;

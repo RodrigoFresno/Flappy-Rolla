@@ -1,4 +1,4 @@
-const CACHE='flappy-rola-v10';
+const CACHE='flappy-rola-v11';
 const ICONS=["icon.png","apple-touch-icon.png"];
 self.addEventListener('install',e=>{
   // Pre-cache sem HTTP cache: nao guardar um index velho ja na instalacao.
