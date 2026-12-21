@@ -14,7 +14,7 @@
 <style>
 html,body{margin:0;padding:0;background:#00ccff;height:100%;width:100%;overflow:hidden;position:fixed;inset:0;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
 body{display:flex;align-items:center;justify-content:center}
-#wrap{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh}
+#wrap{position:fixed;inset:0;margin:0 auto;width:100vw;height:calc(100vh + env(safe-area-inset-top,0px));height:calc(100lvh + env(safe-area-inset-top,0px))}
 canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #safeProbe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none}
 </style>
@@ -35,19 +35,23 @@ var W=640,H=960,GROUND_Y=800;
 var VIEW_H=960,OFF_Y=0;
 function resizeView(){
   var wrap=document.getElementById('wrap');
-  // Medir a area real exibida do canvas (tela fisica, sob a barra de status),
-  // nao window.innerHeight/100dvh, que no iOS standalone excluem a faixa do
-  // relogio e deixavam uma faixa do fundo da pagina aparecendo no topo.
+  // iOS standalone com black-translucent: a pagina sobe sob a barra de
+  // status, mas 100lvh/innerHeight seguem sendo tela menos a faixa do
+  // relogio. Sem somar a safe-area de volta, falta essa altura no fundo
+  // e sobra uma faixa do fundo da pagina embaixo. FULL_H cobre a tela
+  // fisica inteira, do topo ao rodape.
+  var FULL_H='calc(100lvh + env(safe-area-inset-top,0px))';
+  wrap.style.width='100vw';wrap.style.height=FULL_H;
   var iw=wrap.clientWidth||window.innerWidth||640;
   var ih=wrap.clientHeight||window.innerHeight||960;
   var vh;
   if(ih/iw>1.5){ // mais alto que 2:3: preenche a tela toda
     vh=Math.max(960,Math.min(1500,Math.round(640*ih/iw)));
-    wrap.style.width='100vw';wrap.style.height='100lvh';
+    wrap.style.width='100vw';wrap.style.height=FULL_H;
   }else{ // 2:3 ou mais baixo/largo: comportamento original, sem deformar
     vh=960;
-    wrap.style.width='min(100vw,calc(100lvh * 0.6667))';
-    wrap.style.height='min(100lvh,calc(100vw * 1.5))';
+    wrap.style.width='min(100vw,calc((100lvh + env(safe-area-inset-top,0px)) * 0.6667))';
+    wrap.style.height='min(calc(100lvh + env(safe-area-inset-top,0px)),calc(100vw * 1.5))';
   }
   if(Math.abs(vh-VIEW_H)>2||cv.height!==vh){
     VIEW_H=vh;OFF_Y=Math.round((VIEW_H-H)/2);
