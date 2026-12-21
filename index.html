@@ -50,12 +50,12 @@ function resizeView(){
     (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var portrait=window.innerHeight>=window.innerWidth;
   var screenH=0;
-  if(portrait&&window.screen&&screen.height&&
-     (standalone||Math.abs((screen.width||0)-window.innerWidth)<=2)&&
-     screen.height>window.innerHeight&&screen.height-window.innerHeight<=80){
+  if(portrait&&window.screen&&window.screen.height&&
+     (standalone||Math.abs((window.screen.width||0)-window.innerWidth)<=2)&&
+     window.screen.height>window.innerHeight&&window.screen.height-window.innerHeight<=80){
     // screen.height so vale em tela cheia de celular: em desktop ele e o
     // monitor, bem maior que a janela (diferenca > faixa de status).
-    screenH=screen.height;
+    screenH=window.screen.height;
   }
   var ih=Math.max(window.innerHeight||0,screenH,measured)||960;
   var vh;
@@ -907,6 +907,6 @@ window.FR={get screen(){return screen;},get overlay(){return overlay;},get G(){r
   setUnlocked:function(n){save.caracterUnlocked=n;persist();}};
 })();
 </script>
-<script>if('serviceWorker' in navigator){var hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadController)return;try{if(sessionStorage.getItem('fr-sw-reloaded'))return;sessionStorage.setItem('fr-sw-reloaded','1');}catch(e){}location.reload();});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){if(r&&r.update)r.update();}).catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){if(r&&r.update)r.update();}).catch(function(){});});}</script>
 </body>
 </html>
