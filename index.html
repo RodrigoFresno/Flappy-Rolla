@@ -13,9 +13,9 @@
 <link rel="icon" type="image/png" href="icon.png">
 <title>Flappy Rola</title>
 <style>
-html,body{margin:0;padding:0;background:#06222e;height:100dvh;width:100vw;overflow:hidden;position:fixed;inset:0;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;padding:0;background:#00ccff;height:100dvh;width:100vw;overflow:hidden;position:fixed;inset:0;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
 body{display:flex;align-items:center;justify-content:center}
-#wrap{position:relative;width:min(100vw,calc(100dvh * 0.6667));height:min(100dvh,calc(100vw * 1.5))}
+#wrap{position:relative;width:100vw;height:100dvh}
 canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 </style>
 </head>
@@ -28,6 +28,33 @@ var cv=document.getElementById('game');
 var ctx=cv.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=true;
 var W=640,H=960,GROUND_Y=800;
+// Tela inteira em iPhone alto: largura de design fixa 640, altura visivel
+// VIEW_H cresce com a proporcao da viewport e o palco original 640x960 fica
+// centralizado com offset OFF_Y. Logica/coordenadas/toque seguem em 640x960;
+// as faixas acima/abaixo viram cenario continuo (ceu/terra), sem barras.
+var VIEW_H=960,OFF_Y=0;
+function resizeView(){
+  var iw=window.innerWidth||640,ih=window.innerHeight||960;
+  var wrap=document.getElementById('wrap');
+  var vh;
+  if(ih/iw>1.5){ // mais alto que 2:3: preenche a tela toda
+    vh=Math.max(960,Math.min(1500,Math.round(640*ih/iw)));
+    wrap.style.width='100vw';wrap.style.height='100dvh';
+  }else{ // 2:3 ou mais baixo/largo: comportamento original, sem deformar
+    vh=960;
+    wrap.style.width='min(100vw,calc(100dvh * 0.6667))';
+    wrap.style.height='min(100dvh,calc(100vw * 1.5))';
+  }
+  if(Math.abs(vh-VIEW_H)>2||cv.height!==vh){
+    VIEW_H=vh;OFF_Y=Math.round((VIEW_H-H)/2);
+    cv.width=W;cv.height=VIEW_H;
+    ctx.imageSmoothingEnabled=true;
+    if(typeof fadeCanvas!=='undefined'){fadeCanvas.width=W;fadeCanvas.height=VIEW_H;}
+  }
+}
+window.addEventListener('resize',resizeView);
+window.addEventListener('orientationchange',function(){setTimeout(resizeView,60);});
+resizeView();
 
 // ---------- persistence (SharedObject "flappyrola" keys) ----------
 var save={pontos:0,selPlayer:0,caracterUnlocked:0};
@@ -135,7 +162,7 @@ var dieCount=0;
 // Crossfade linear entre seleção -> cutscene -> Get Ready -> voo.
 // Guardamos o último frame desenhado e o dissolvemos sobre a tela nova,
 // sem piscada branca/preta nem corte seco.
-var fadeCanvas=document.createElement('canvas');fadeCanvas.width=W;fadeCanvas.height=H;
+var fadeCanvas=document.createElement('canvas');fadeCanvas.width=W;fadeCanvas.height=VIEW_H;
 var crossfade=null; // {t,dur}
 function beginCrossfade(dur){
   try{fadeCanvas.getContext('2d').drawImage(cv,0,0);crossfade={t:0,dur:Math.max(1,dur|0)};}catch(e){crossfade=null;}
@@ -394,7 +421,7 @@ function drawPressedFx(){
   if(p<0.35){scale=0.93+0.01*(p/0.35);dy=4;}
   else{var q=(p-0.35)/0.65,e=1-Math.pow(1-q,2);scale=0.94+0.06*e;dy=4*(1-e);}
   var alpha=p<0.55?1:1-0.85*((p-0.55)/0.45);
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;
+  ctx.save();ctx.setTransform(1,0,0,1,0,OFF_Y);ctx.globalAlpha=alpha;
   ctx.translate(fx.x+fx.w/2,fx.y+fx.h/2+dy);ctx.scale(scale,scale);ctx.translate(-fx.w/2,-fx.h/2);
   if(fx.kind==='img'){
     drawButtonImage(IMG[fx.img],0,0,fx.w,fx.h,fx.alpha,fx.flip);
@@ -438,13 +465,26 @@ function drawTopAlert(){
   topAlert.t--;if(topAlert.t<=0)topAlert=null;
 }
 
+function drawExtensions(){
+  if(OFF_Y<=0)return;
+  if(screen==='splash'||screen==='intro'){
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,W,VIEW_H);return;
+  }
+  // ceu continuando a cor exata do topo do cenario; terra/areia continuando
+  // a cor exata da base do chao. Emenda invisivel, nada esticado.
+  ctx.fillStyle='#00ccff';ctx.fillRect(0,0,W,OFF_Y+2);
+  ctx.fillStyle='#ffde79';ctx.fillRect(0,OFF_Y+H-2,W,VIEW_H-OFF_Y-H+2);
+}
 function draw(){
   buttons=[];
+  ctx.setTransform(1,0,0,1,0,0);
+  drawExtensions();
   ctx.save();
+  ctx.translate(0,OFF_Y);
   if(screen==='game'&&G&&G.shake>0)ctx.translate((Math.random()-0.5)*20,(Math.random()-0.5)*20);
 
   if(screen==='splash'||screen==='intro'){
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
     // loadingAnim_1 original: 207 frames a 30fps. F2F se monta em pixels
     // (blocos grandes -> logo formado ~frame 34), segura e some em fade
     // (46-76); Irmãos Piologo entra em fade (92-126), segura e sai (166-207).
@@ -557,7 +597,7 @@ function draw(){
       ctx.save();ctx.translate(dn.x,dn.y);ctx.rotate((dn.meteor?0:dn.rot)*Math.PI/180);
       ctx.drawImage(dim,-dw/2,-dh/2,dw,dh);ctx.restore();
     });
-    if(G.flash>0){ctx.fillStyle='rgba(255,255,255,'+(G.flash/4)+')';ctx.fillRect(0,0,W,H);}
+    if(G.flash>0){ctx.fillStyle='rgba(255,255,255,'+(G.flash/4)+')';ctx.fillRect(0,-OFF_Y,W,VIEW_H);}
     // HUD
     text(String(G.score),320,80,84,'#fff');
     if(G.started&&!G.over){
@@ -635,13 +675,13 @@ function draw(){
 
   // overlays
   if(overlay==='compra'){
-    ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
     drawCentered(IMG.compra,320,450,470);
     imgButton('closeOverlay',565,120,804,180,72);
     imgButton('visual',557,340,807,180,65,{hitX:340,hitY:804,hitW:180,hitH:72});
   }
   if(overlay==='photo'){
-    ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
     ctx.fillStyle='#fff';ctx.fillRect(50,150,540,560);
     drawImg(IMG['photo'+(photoIndex+1)],75,175,490,400);
     ctx.font='700 24px Arial';ctx.textAlign='center';ctx.fillStyle='#111';
@@ -649,14 +689,14 @@ function draw(){
     imgButton('closeOverlay',565,210,748,220,88);
   }
   if(overlay==='pause'){
-    ctx.fillStyle='rgba(10,40,50,0.82)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(10,40,50,0.82)';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
     text('PAUSE',320,280,84,'#ff7a00');
     imgButton('resume',608,205,415,230,50,{hitX:170,hitY:400,hitW:300,hitH:80});
     imgButton('restart',578,205,525,230,44,{hitX:170,hitY:510,hitW:300,hitH:80});
     imgButton('menu',582,245,635,150,47,{hitX:170,hitY:620,hitW:300,hitH:80});
   }
   if(overlay==='gameover'&&G){
-    ctx.fillStyle='rgba(10,40,50,0.55)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(10,40,50,0.55)';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
     ctx.fillStyle='#f7e3a1';ctx.fillRect(80,180,480,520);ctx.strokeStyle='#8a6d2f';ctx.lineWidth=6;ctx.strokeRect(83,183,474,514);
     text('Game Over',320,260,64,'#ff7a00');
     // Medalha do personagem jogado (nao do ultimo desbloqueado); no original
@@ -674,12 +714,15 @@ function draw(){
     imgButton('menu',582,355,754,150,47,{hitX:330,hitY:740,hitW:200,hitH:76});
   }
 
+  ctx.restore();
   if(crossfade){
     ctx.setTransform(1,0,0,1,0,0);
     ctx.globalAlpha=Math.max(0,1-crossfade.t/crossfade.dur);
     ctx.drawImage(fadeCanvas,0,0);
     ctx.globalAlpha=1;
   }
+  ctx.save();
+  ctx.translate(0,OFF_Y);
   drawPressedFx();
   drawPuff();
   drawTopAlert();
@@ -695,7 +738,7 @@ function wrapText(str,x,y,maxW,lh){
 // ---------- input (single tap, pointerdown) ----------
 function toGame(e){
   var r=cv.getBoundingClientRect();
-  return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};
+  return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*VIEW_H-OFF_Y};
 }
 var downPos=null;
 cv.addEventListener('pointerdown',function(e){
@@ -806,7 +849,7 @@ requestAnimationFrame(loop);
 // test hooks
 window.FR={get screen(){return screen;},get overlay(){return overlay;},get G(){return G;},get save(){return save;},
   get photos(){return photos;},get achieves(){return achieves;},
-  get crossfade(){return crossfade;},get topAlert(){return topAlert;},get pressedFx(){return pressedFx;},get buttons(){return buttons;},
+  get crossfade(){return crossfade;},get viewH(){return VIEW_H;},get offY(){return OFF_Y;},get topAlert(){return topAlert;},get pressedFx(){return pressedFx;},get buttons(){return buttons;},
   go:function(s){screen=s;},flap:flap,newGame:newGame,changeSel:changeSel,unlockAll:unlockAll,
   setUnlocked:function(n){save.caracterUnlocked=n;persist();}};
 })();
