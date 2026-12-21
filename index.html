@@ -226,7 +226,9 @@ function unlockAll(){
 function addScore(){
   G.score++;
   if(G.char===1){G.coins+=2;tocaSom(4);}
-  if(G.char===2&&G.powerState!=='respect'){G.power=Math.min(100,G.power+10);tocaSom(5);}
+  else if(G.char===2&&G.powerState!=='respect'){G.power=Math.min(100,G.power+10);tocaSom(5);}
+  else tocaSom(35); // avanca.mp3 do APK: original nao tem som de ponto generico
+  // (Pastor=Moeda, Chuck=PowerUp, demais pontuavam em silencio)
   // sequential unlocks
   var thresholds=[20,60,120,180];
   for(var i=0;i<4;i++){
@@ -535,8 +537,20 @@ function draw(){
     // barriers
     G.barriers.forEach(function(b){
       var openOff=b.opened?260:0;
-      if(!b.topDead)drawImg(IMG.pipe_top,b.x,-(525-b.gapTop)-openOff,110,525);
-      if(!b.bottomDead)drawImg(IMG.pipe_bottom,b.x,b.gapTop+b.gap+openOff,110,525);
+      // Tela estendida: prolonga o corpo do cano (recorte liso, sem boca/mao)
+      // ate a borda da tela, sem corte reto visivel. Fisica/vao inalterados.
+      if(!b.topDead){
+        var topY=-(525-b.gapTop)-openOff;
+        if(OFF_Y>0&&topY>-OFF_Y&&IMG.pipe_top&&IMG.pipe_top.complete&&IMG.pipe_top.naturalWidth)
+          ctx.drawImage(IMG.pipe_top,0,0,147,120,b.x,-OFF_Y,110,topY+OFF_Y+2);
+        drawImg(IMG.pipe_top,b.x,topY,110,525);
+      }
+      if(!b.bottomDead){
+        var botY=b.gapTop+b.gap+openOff,botEnd=botY+525,viewBot=H+OFF_Y;
+        if(OFF_Y>0&&botEnd<viewBot&&IMG.pipe_bottom&&IMG.pipe_bottom.complete&&IMG.pipe_bottom.naturalWidth)
+          ctx.drawImage(IMG.pipe_bottom,0,405,147,120,b.x,botEnd-2,110,viewBot-botEnd+2);
+        drawImg(IMG.pipe_bottom,b.x,botY,110,525);
+      }
       if(b.photo){drawImg(IMG.polaroid,b.x+150,b.photoY,44,66);text(String(b.photo),b.x+172,b.photoY+30,22,'#111');}
     });
     G.bullets.forEach(function(bu){drawImg(IMG.bullet,bu.x-40,bu.y-11,80,22);});
@@ -601,8 +615,11 @@ function draw(){
     // HUD
     text(String(G.score),320,80,84,'#fff');
     if(G.started&&!G.over){
-      imgButton('pause',709,553,18,62,62,{hitX:545,hitY:18,hitW:78,hitH:62});
-      imgButton('sound',bgmOn?618:626,26,18,62,62,{hitX:18,hitY:18,hitW:78,hitH:62});
+      // Tela estendida: som/pausa sobem para perto do topo (abaixo da barra
+      // de status); sem extensao, posicao original. Toque acompanha o desenho.
+      var hudY=OFF_Y>0?96-OFF_Y:18;
+      imgButton('pause',709,553,hudY,62,62,{hitX:545,hitY:hudY,hitW:78,hitH:62});
+      imgButton('sound',bgmOn?618:626,26,hudY,62,62,{hitX:18,hitY:hudY,hitW:78,hitH:62});
     }
     if(G.char===1&&G.started){drawImg(IMG.coin,24,100,40,40);text('COINS x '+G.coins,80,122,30,'#fff','left');}
     if(G.char===2&&G.started){
