@@ -37,17 +37,31 @@ function resizeView(){
   var wrap=document.getElementById('wrap');
   // iOS standalone com black-translucent: a pagina sobe sob a barra de
   // status, mas 100lvh/innerHeight seguem sendo tela menos a faixa do
-  // relogio. Sem somar a safe-area de volta, falta essa altura no fundo
-  // e sobra uma faixa do fundo da pagina embaixo. FULL_H cobre a tela
-  // fisica inteira, do topo ao rodape.
+  // relogio. A v7 somava env(safe-area-inset-top) de volta via calc, mas
+  // no aparelho esse env pode retornar 0 nesse modo, e ai nada estica e
+  // sobra a faixa do fundo da pagina embaixo. Fonte confiavel da altura
+  // fisica em retrato: screen.height (CSS px da tela inteira), que nao
+  // depende de safe-area. O calc CSS fica so como estado inicial.
   var FULL_H='calc(100lvh + env(safe-area-inset-top,0px))';
   wrap.style.width='100vw';wrap.style.height=FULL_H;
   var iw=wrap.clientWidth||window.innerWidth||640;
-  var ih=wrap.clientHeight||window.innerHeight||960;
+  var measured=wrap.clientHeight||0;
+  var standalone=(window.navigator&&navigator.standalone===true)||
+    (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+  var portrait=window.innerHeight>=window.innerWidth;
+  var screenH=0;
+  if(portrait&&window.screen&&screen.height&&
+     (standalone||Math.abs((screen.width||0)-window.innerWidth)<=2)&&
+     screen.height>window.innerHeight&&screen.height-window.innerHeight<=80){
+    // screen.height so vale em tela cheia de celular: em desktop ele e o
+    // monitor, bem maior que a janela (diferenca > faixa de status).
+    screenH=screen.height;
+  }
+  var ih=Math.max(window.innerHeight||0,screenH,measured)||960;
   var vh;
   if(ih/iw>1.5){ // mais alto que 2:3: preenche a tela toda
     vh=Math.max(960,Math.min(1500,Math.round(640*ih/iw)));
-    wrap.style.width='100vw';wrap.style.height=FULL_H;
+    wrap.style.width='100vw';wrap.style.height=ih+'px';
   }else{ // 2:3 ou mais baixo/largo: comportamento original, sem deformar
     vh=960;
     wrap.style.width='min(100vw,calc((100lvh + env(safe-area-inset-top,0px)) * 0.6667))';
@@ -63,6 +77,7 @@ function resizeView(){
 window.addEventListener('resize',resizeView);
 window.addEventListener('orientationchange',function(){setTimeout(resizeView,60);});
 resizeView();
+setTimeout(resizeView,250);
 
 // ---------- persistence (SharedObject "flappyrola" keys) ----------
 var save={pontos:0,selPlayer:0,caracterUnlocked:0};
@@ -635,6 +650,7 @@ function draw(){
       var wrapEl=document.getElementById('wrap');
       if(probe&&wrapEl&&wrapEl.clientWidth){
         var safePt=parseFloat(getComputedStyle(probe).paddingTop)||0;
+        if(!safePt&&((window.navigator&&navigator.standalone===true)||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)))safePt=47;
         hudTop=Math.max(96,Math.round((safePt+12)*640/wrapEl.clientWidth));
       }
       var hudY=OFF_Y>0?hudTop-OFF_Y:18;
@@ -891,6 +907,6 @@ window.FR={get screen(){return screen;},get overlay(){return overlay;},get G(){r
   setUnlocked:function(n){save.caracterUnlocked=n;persist();}};
 })();
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator){var hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadController)return;try{if(sessionStorage.getItem('fr-sw-reloaded'))return;sessionStorage.setItem('fr-sw-reloaded','1');}catch(e){}location.reload();});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){if(r&&r.update)r.update();}).catch(function(){});});}</script>
 </body>
 </html>
