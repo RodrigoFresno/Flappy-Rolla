@@ -46,7 +46,7 @@ var W=640,H=960,GROUND_Y=800;
 // as faixas acima/abaixo viram cenario continuo (ceu/terra), sem barras.
 var VIEW_H=960,OFF_Y=0;
 var RS=1; // v16 HD: escala canvas fisico/design (pixel-perfect)
-var DIAG='v19 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
+var DIAG='v20 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
 function resizeView(){
   var wrap=document.getElementById('wrap');
   // iOS standalone com black-translucent: a pagina sobe sob a barra de
@@ -96,15 +96,29 @@ function resizeView(){
     ih=Math.max(window.innerHeight||0,screenH,measured)||960;
   }
   var vh;
-  if(ih/iw>1.5){ // mais alto que 2:3: preenche a tela toda
-    vh=Math.max(960,Math.min(1500,Math.round(640*ih/iw)));
-    wrap.style.width='100vw';wrap.style.height=ih+'px';
+  // v20 meio-termo sem barra: o iOS standalone CORTA o canvas em 100lvh
+  // (797pt no aparelho do Rodrigo); abaixo disso so aparece o fundo areia
+  // da pagina (a barra do print da v19, com o chao listrado escondido
+  // atras do corte). Entao o canvas cabe no viewport visivel (VIEW_H de
+  // innerHeight) e um transform scaleY estica o wrap ate a borda fisica
+  // (844/797=1,059): cenario continuo ate embaixo, cano encostando no
+  // rodape, sem faixa morta. Toque usa getBoundingClientRect (inclui o
+  // transform), entao acompanha sozinho.
+  var visH=window.innerHeight||ih,physH=Math.max(visH,(window.screen&&window.screen.height)||0);
+  var scaleY=1;
+  if(visH/iw>1.5){ // mais alto que 2:3: preenche a tela toda
+    vh=Math.max(960,Math.min(1500,Math.round(640*visH/iw)));
+    wrap.style.width='100vw';wrap.style.height=visH+'px';
+    if(portrait&&(standalone||phoneLike)&&physH>visH&&physH-visH<=80)scaleY=physH/visH;
   }else{ // 2:3 ou mais baixo/largo: comportamento original, sem deformar
     vh=960;
     wrap.style.width='min(100vw,calc((100lvh + env(safe-area-inset-top,0px)) * 0.6667))';
     wrap.style.height='min(calc(100lvh + env(safe-area-inset-top,0px)),calc(100vw * 1.5))';
   }
   wrap.style.top='0px';wrap.style.bottom='auto';
+  wrap.style.transformOrigin='0 0';
+  wrap.style.transform=scaleY>1?'scaleY('+scaleY.toFixed(4)+')':'';
+  window.__FR_SY=scaleY;
   // v16 HD pixel-perfect: canvas na resolucao fisica da tela
   // (largura exibida x DPR / 640, teto 2x; iPhone 390pt DPR3 -> 1.828,
   // canvas 1170px). Desenho segue em coordenadas de design 640 via
@@ -114,16 +128,21 @@ function resizeView(){
   var dispW=wrap.clientWidth||iw;
   var rs=Math.max(1,Math.min(2,(dispW*dpr)/W));
   if(Math.abs(vh-VIEW_H)>2||cv.width!==Math.round(W*rs)||Math.abs(rs-RS)>0.01){
-    VIEW_H=vh;OFF_Y=VIEW_H-H;RS=rs; // v19 palco ancorado embaixo: extensao so de ceu no topo, chao no rodape, sem areiao
+    VIEW_H=vh;RS=rs;
+    // v20 ancora meio-termo: nem centrada (areiao 19%) nem v19 (ceu
+    // gigante, listrado atras do corte). OFF_Y ~28% da altura visivel:
+    // ceu maior que o original sem dominar, chao listrado inteiro
+    // visivel, areia moderada abaixo dele ate a borda.
+    OFF_Y=VIEW_H>H?Math.min(Math.round((VIEW_H-H)*1.05),Math.round(VIEW_H*0.30)):0;
     cv.width=Math.round(W*RS);cv.height=Math.round(VIEW_H*RS);
     ctx.imageSmoothingEnabled=false;
     if(typeof fadeCanvas!=='undefined'){fadeCanvas.width=cv.width;fadeCanvas.height=cv.height;}
   }
   // Marcador temporario: medidas reais do aparelho para o print do Rodrigo.
-  DIAG='v19 rs'+RS.toFixed(2)+' cv'+cv.width+'x'+cv.height+' i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
+  DIAG='v20 rs'+RS.toFixed(2)+' cv'+cv.width+'x'+cv.height+' i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
        ' w'+(wrap.clientHeight||0)+' st'+(standalone?1:0);
-  var visCss=Math.min(ih,Math.max(window.innerHeight||0,(window.screen&&window.screen.height)||0));
-  DIAG_VIS=Math.max(60,Math.min(VIEW_H,Math.round(visCss*W/(wrap.clientWidth||iw||W))));
+  DIAG+=' sy'+scaleY.toFixed(2);
+  DIAG_VIS=VIEW_H; // v20 marcador no rodape visivel de verdade
 }
 window.addEventListener('resize',resizeView);
 window.addEventListener('orientationchange',function(){setTimeout(resizeView,60);});
