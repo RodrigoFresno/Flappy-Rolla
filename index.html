@@ -46,7 +46,7 @@ var W=640,H=960,GROUND_Y=800;
 // as faixas acima/abaixo viram cenario continuo (ceu/terra), sem barras.
 var VIEW_H=960,OFF_Y=0;
 var RS=1; // v16 HD: escala canvas fisico/design (pixel-perfect)
-var DIAG='v20 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
+var DIAG='v21 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
 function resizeView(){
   var wrap=document.getElementById('wrap');
   // iOS standalone com black-translucent: a pagina sobe sob a barra de
@@ -96,29 +96,15 @@ function resizeView(){
     ih=Math.max(window.innerHeight||0,screenH,measured)||960;
   }
   var vh;
-  // v20 meio-termo sem barra: o iOS standalone CORTA o canvas em 100lvh
-  // (797pt no aparelho do Rodrigo); abaixo disso so aparece o fundo areia
-  // da pagina (a barra do print da v19, com o chao listrado escondido
-  // atras do corte). Entao o canvas cabe no viewport visivel (VIEW_H de
-  // innerHeight) e um transform scaleY estica o wrap ate a borda fisica
-  // (844/797=1,059): cenario continuo ate embaixo, cano encostando no
-  // rodape, sem faixa morta. Toque usa getBoundingClientRect (inclui o
-  // transform), entao acompanha sozinho.
-  var visH=window.innerHeight||ih,physH=Math.max(visH,(window.screen&&window.screen.height)||0);
-  var scaleY=1;
-  if(visH/iw>1.5){ // mais alto que 2:3: preenche a tela toda
-    vh=Math.max(960,Math.min(1500,Math.round(640*visH/iw)));
-    wrap.style.width='100vw';wrap.style.height=visH+'px';
-    if(portrait&&(standalone||phoneLike)&&physH>visH&&physH-visH<=80)scaleY=physH/visH;
+  if(ih/iw>1.5){ // mais alto que 2:3: preenche a tela toda
+    vh=Math.max(960,Math.min(1500,Math.round(640*ih/iw)));
+    wrap.style.width='100vw';wrap.style.height=ih+'px';
   }else{ // 2:3 ou mais baixo/largo: comportamento original, sem deformar
     vh=960;
     wrap.style.width='min(100vw,calc((100lvh + env(safe-area-inset-top,0px)) * 0.6667))';
     wrap.style.height='min(calc(100lvh + env(safe-area-inset-top,0px)),calc(100vw * 1.5))';
   }
   wrap.style.top='0px';wrap.style.bottom='auto';
-  wrap.style.transformOrigin='0 0';
-  wrap.style.transform=scaleY>1?'scaleY('+scaleY.toFixed(4)+')':'';
-  window.__FR_SY=scaleY;
   // v16 HD pixel-perfect: canvas na resolucao fisica da tela
   // (largura exibida x DPR / 640, teto 2x; iPhone 390pt DPR3 -> 1.828,
   // canvas 1170px). Desenho segue em coordenadas de design 640 via
@@ -128,21 +114,16 @@ function resizeView(){
   var dispW=wrap.clientWidth||iw;
   var rs=Math.max(1,Math.min(2,(dispW*dpr)/W));
   if(Math.abs(vh-VIEW_H)>2||cv.width!==Math.round(W*rs)||Math.abs(rs-RS)>0.01){
-    VIEW_H=vh;RS=rs;
-    // v20 ancora meio-termo: nem centrada (areiao 19%) nem v19 (ceu
-    // gigante, listrado atras do corte). OFF_Y ~28% da altura visivel:
-    // ceu maior que o original sem dominar, chao listrado inteiro
-    // visivel, areia moderada abaixo dele ate a borda.
-    OFF_Y=VIEW_H>H?Math.min(Math.round((VIEW_H-H)*1.05),Math.round(VIEW_H*0.30)):0;
+    VIEW_H=vh;OFF_Y=Math.round((VIEW_H-H)/2);RS=rs;
     cv.width=Math.round(W*RS);cv.height=Math.round(VIEW_H*RS);
     ctx.imageSmoothingEnabled=false;
     if(typeof fadeCanvas!=='undefined'){fadeCanvas.width=cv.width;fadeCanvas.height=cv.height;}
   }
   // Marcador temporario: medidas reais do aparelho para o print do Rodrigo.
-  DIAG='v20 rs'+RS.toFixed(2)+' cv'+cv.width+'x'+cv.height+' i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
+  DIAG='v21 rs'+RS.toFixed(2)+' cv'+cv.width+'x'+cv.height+' i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
        ' w'+(wrap.clientHeight||0)+' st'+(standalone?1:0);
-  DIAG+=' sy'+scaleY.toFixed(2);
-  DIAG_VIS=VIEW_H; // v20 marcador no rodape visivel de verdade
+  var visCss=Math.min(ih,Math.max(window.innerHeight||0,(window.screen&&window.screen.height)||0));
+  DIAG_VIS=Math.max(60,Math.min(VIEW_H,Math.round(visCss*W/(wrap.clientWidth||iw||W))));
 }
 window.addEventListener('resize',resizeView);
 window.addEventListener('orientationchange',function(){setTimeout(resizeView,60);});
@@ -590,7 +571,7 @@ function drawBackground(moving){
   // do chao. Sem isso a base azul-clara do sprite da cidade/ceu podia
   // aparecer como faixa atravessando a areia. Os canos sao desenhados
   // depois, por cima, e seguem ate o fim. Vale p/ home/selecao/game/pause.
-  var sandTop=GROUND_Y+178,sandBot=VIEW_H-OFF_Y;
+  var sandTop=GROUND_Y+178,sandBot=H+OFF_Y;
   if(sandBot>sandTop){ctx.fillStyle='#ffde79';ctx.fillRect(0,sandTop,W,sandBot-sandTop);}
 }
 function drawPuff(){
@@ -613,7 +594,7 @@ function drawTopAlert(){
   if(el<10)slide=ease[el]/180;
   else if(el<51)slide=1;
   else slide=ease[Math.max(0,60-el)]/180;
-  var top=-98+98*slide-OFF_Y; // v19 placa desce do topo fisico
+  var top=-98+98*slide;
   ctx.fillStyle='#fff';ctx.fillRect(0,top,W,98);
   ctx.fillStyle='#222';ctx.fillRect(17,top+19,58,58);
   if(IMG[topAlert.thumb])drawSmooth(IMG[topAlert.thumb],17,top+19,58,58);
@@ -781,8 +762,7 @@ function draw(){
   if(screen==='game'&&G&&G.shake>0)ctx.translate((Math.random()-0.5)*20,(Math.random()-0.5)*20);
 
   if(screen==='splash'||screen==='intro'){
-    ctx.translate(0,-Math.round(OFF_Y/2)); // v19 intro centralizada apesar do palco ancorado
-    ctx.fillStyle='#fff';ctx.fillRect(0,-OFF_Y,W,VIEW_H+OFF_Y);
+    ctx.fillStyle='#fff';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
     // loadingAnim_1 original: 207 frames a 30fps. F2F se monta em pixels
     // (blocos grandes -> logo formado ~frame 34), segura e some em fade
     // (46-76); Irmãos Piologo entra em fade (92-126), segura e sai (166-207).
@@ -837,16 +817,14 @@ function draw(){
       // ate a borda da tela, sem corte reto visivel. Fisica/vao inalterados.
       if(!b.topDead){
         var topY=-(525-b.gapTop)-openOff;
-        if(OFF_Y>0&&topY>-OFF_Y-80&&IMG.pipe_top&&IMG.pipe_top.complete&&IMG.pipe_top.naturalWidth){
-          for(var ty=topY+2;ty>-OFF_Y-90;ty-=90)ctx.drawImage(IMG.pipe_top,0,30,147,120,b.x,ty-90,110,92); // v19 tiles escala natural ate alem do topo, sem esticar/borrar
-        }
+        if(OFF_Y>0&&topY>-OFF_Y&&IMG.pipe_top&&IMG.pipe_top.complete&&IMG.pipe_top.naturalWidth)
+          ctx.drawImage(IMG.pipe_top,0,0,147,120,b.x,-OFF_Y,110,topY+OFF_Y+2);
         drawImg(IMG.pipe_top,b.x,topY,110,525);
       }
       if(!b.bottomDead){
-        var botY=b.gapTop+b.gap+openOff,botEnd=botY+525,viewBot=VIEW_H-OFF_Y;
-        if(IMG.pipe_bottom&&IMG.pipe_bottom.complete&&IMG.pipe_bottom.naturalWidth){
-          for(var by=botEnd-2;by<viewBot+90;by+=90)ctx.drawImage(IMG.pipe_bottom,0,375,147,120,b.x,by,110,92); // v19 ate alem da borda de baixo
-        }
+        var botY=b.gapTop+b.gap+openOff,botEnd=botY+525,viewBot=H+OFF_Y;
+        if(OFF_Y>0&&botEnd<viewBot&&IMG.pipe_bottom&&IMG.pipe_bottom.complete&&IMG.pipe_bottom.naturalWidth)
+          ctx.drawImage(IMG.pipe_bottom,0,405,147,120,b.x,botEnd-2,110,viewBot-botEnd+2);
         drawImg(IMG.pipe_bottom,b.x,botY,110,525);
       }
       if(b.photo){drawImg(IMG.polaroid,b.x+150,b.photoY,44,66);text(String(b.photo),b.x+172,b.photoY+30,22,'#111');}
