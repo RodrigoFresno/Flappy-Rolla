@@ -45,7 +45,7 @@ var W=640,H=960,GROUND_Y=800;
 // centralizado com offset OFF_Y. Logica/coordenadas/toque seguem em 640x960;
 // as faixas acima/abaixo viram cenario continuo (ceu/terra), sem barras.
 var VIEW_H=960,OFF_Y=0;
-var DIAG='v14 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
+var DIAG='v15 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
 function resizeView(){
   var wrap=document.getElementById('wrap');
   // iOS standalone com black-translucent: a pagina sobe sob a barra de
@@ -111,7 +111,7 @@ function resizeView(){
     if(typeof fadeCanvas!=='undefined'){fadeCanvas.width=W;fadeCanvas.height=VIEW_H;}
   }
   // Marcador temporario: medidas reais do aparelho para o print do Rodrigo.
-  DIAG='v14 i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
+  DIAG='v15 i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
        ' w'+(wrap.clientHeight||0)+' st'+(standalone?1:0);
   var visCss=Math.min(ih,Math.max(window.innerHeight||0,(window.screen&&window.screen.height)||0));
   DIAG_VIS=Math.max(60,Math.min(VIEW_H,Math.round(visCss*W/(wrap.clientWidth||iw||W))));
@@ -518,8 +518,21 @@ function drawPressedFx(){
 }
 function drawBackground(moving){
   drawImg(IMG.sky,0,0,W,H);
-  var cw=1100,ch=210,off=-(cityX%cw);
-  drawImg(IMG.city,off,600,cw,ch);ctx.save();ctx.translate(off+2*cw,0);ctx.scale(-1,1);drawImg(IMG.city,0,600,cw,ch);ctx.restore();
+  // v15 laterais sem corte: o sprite composto da cidade (1320px) tem as
+  // formas recuadas nas duas bordas (nuvem/grama comecam inset), entao o
+  // tile inteiro mostrava corte vertical na lateral quando a borda entrava
+  // na tela (ex.: home com cityX=0). Recorte x=144..1078 do sprite: as
+  // colunas das pontas se continuam (padrao repete), tile de 778px emenda
+  // invisivel em qualquer offset, sem espelhar. Mesma escala de antes.
+  var cw=778,ch=210,off=-(cityX%cw);
+  // v15 grama linear no chao: a base azul-clara do sprite da cidade
+  // (abaixo da grama, y>=235 do sprite) nao existe no original - nos
+  // screenshots oficiais a grama encosta direto no chao listrado.
+  // Cidade desce 14px: grama termina em ~800 = topo do chao, e a base
+  // azul fica escondida atras do sprite do chao. Sem faixa de mar.
+  if(IMG.city&&IMG.city.complete&&IMG.city.naturalWidth){
+    for(var ci=-1;ci<=1;ci++)ctx.drawImage(IMG.city,144,0,934,265,off+ci*cw,614,cw,ch);
+  }
   var gw=1025,goff=-(scrollX%gw);
   drawImg(IMG.ground,goff,GROUND_Y,gw,180);drawImg(IMG.ground,goff+gw,GROUND_Y,gw,180);
   // v14 sem faixa azul na areia: abaixo do sprite do chao a extensao da
@@ -538,16 +551,26 @@ function drawPuff(){
     if(p.a<=0)puff.splice(i,1);}
 }
 function drawTopAlert(){
+  // Placa original TopAlerts (symbol11, 60 frames @30fps): faixa branca
+  // 640x98 desce do topo em 10 frames com ease-out, segura ~41 e sobe em
+  // 9. Quadrado preto 58x58 em (17,19) com o icone real do achievement,
+  // "ACHIEVEMENTS" e o nome embaixo. Nao pausa nem bloqueia toque.
+  // No original nao ha som proprio do alerta (TopAlerts.as sem audio).
   if(!topAlert)return;
-  var t=topAlert.t,slide=t>50?(60-t)*14:(t<10?t*14:140);
-  var y=-140+slide+70;
-  ctx.fillStyle='#fff';ctx.fillRect(0,y-55,W,110);
-  ctx.fillStyle='#111';ctx.fillRect(24,y-38,76,76);
-  if(IMG[topAlert.thumb])drawImg(IMG[topAlert.thumb],28,y-34,68,68);
-  text(topAlert.title||'ACHIEVEMENTS',130,y-22,24,'#111','left');
-  // remove shadow effect by redrawing plain
-  ctx.font='900 30px "Arial Black",Arial';ctx.textAlign='left';ctx.fillStyle='#e86a00';
-  ctx.fillText(topAlert.text,130,y+20);
+  var el=60-topAlert.t; // 0..59
+  var ease=[0,38,71,100,124,144,160,171,178,180];
+  var slide;
+  if(el<10)slide=ease[el]/180;
+  else if(el<51)slide=1;
+  else slide=ease[Math.max(0,60-el)]/180;
+  var top=-98+98*slide;
+  ctx.fillStyle='#fff';ctx.fillRect(0,top,W,98);
+  ctx.fillStyle='#222';ctx.fillRect(17,top+19,58,58);
+  if(IMG[topAlert.thumb])drawImg(IMG[topAlert.thumb],17,top+19,58,58);
+  ctx.font='900 26px "Arial Black",Arial';ctx.textAlign='left';ctx.fillStyle='#111';
+  ctx.fillText(topAlert.title||'ACHIEVEMENTS',100,top+42);
+  ctx.font='900 30px "Arial Black",Arial';ctx.fillStyle='#e86a00';
+  ctx.fillText(topAlert.text,100,top+80);
   topAlert.t--;if(topAlert.t<=0)topAlert=null;
 }
 
