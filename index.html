@@ -46,7 +46,7 @@ var W=640,H=960,GROUND_Y=800;
 // as faixas acima/abaixo viram cenario continuo (ceu/terra), sem barras.
 var VIEW_H=960,OFF_Y=0;
 var RS=1; // v16 HD: escala canvas fisico/design (pixel-perfect)
-var DIAG='v17 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
+var DIAG='v18 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
 function resizeView(){
   var wrap=document.getElementById('wrap');
   // iOS standalone com black-translucent: a pagina sobe sob a barra de
@@ -120,7 +120,7 @@ function resizeView(){
     if(typeof fadeCanvas!=='undefined'){fadeCanvas.width=cv.width;fadeCanvas.height=cv.height;}
   }
   // Marcador temporario: medidas reais do aparelho para o print do Rodrigo.
-  DIAG='v17 rs'+RS.toFixed(2)+' cv'+cv.width+'x'+cv.height+' i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
+  DIAG='v18 rs'+RS.toFixed(2)+' cv'+cv.width+'x'+cv.height+' i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
        ' w'+(wrap.clientHeight||0)+' st'+(standalone?1:0);
   var visCss=Math.min(ih,Math.max(window.innerHeight||0,(window.screen&&window.screen.height)||0));
   DIAG_VIS=Math.max(60,Math.min(VIEW_H,Math.round(visCss*W/(wrap.clientWidth||iw||W))));
@@ -158,17 +158,29 @@ for(var pi=1;pi<=6;pi++)img('photo'+pi,'photo'+pi+'.jpg');
 for(var ai=1;ai<=9;ai++)img('ach'+ai,'achive'+ai+'.jpg');
 img('achsecret','data:image/jpeg;base64,/9j/4QAYRXhpZgAASUkqAAgAAAAAAAAAAAAAAP/sABFEdWNreQABAAQAAAA8AAD/4QMtaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLwA8P3hwYWNrZXQgYmVnaW49Iu+7vyIgaWQ9Ilc1TTBNcENlaGlIenJlU3pOVGN6a2M5ZCI/PiA8eDp4bXBtZXRhIHhtbG5zOng9ImFkb2JlOm5zOm1ldGEvIiB4OnhtcHRrPSJBZG9iZSBYTVAgQ29yZSA1LjMtYzAxMSA2Ni4xNDU2NjEsIDIwMTIvMDIvMDYtMTQ6NTY6MjcgICAgICAgICI+IDxyZGY6UkRGIHhtbG5zOnJkZj0iaHR0cDovL3d3dy53My5vcmcvMTk5OS8wMi8yMi1yZGYtc3ludGF4LW5zIyI+IDxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSIiIHhtbG5zOnhtcD0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLyIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bXA6Q3JlYXRvclRvb2w9IkFkb2JlIFBob3Rvc2hvcCBDUzYgKE1hY2ludG9zaCkiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6NkMyRkNCODI5RDExMTFFM0I3RjM4NTU5MDFFRjMyREEiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6NkMyRkNCODM5RDExMTFFM0I3RjM4NTU5MDFFRjMyREEiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDpBNzcwQzYxQjlEMEExMUUzQjdGMzg1NTkwMUVGMzJEQSIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDpBNzcwQzYxQzlEMEExMUUzQjdGMzg1NTkwMUVGMzJEQSIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/Pv/uAA5BZG9iZQBkwAAAAAH/2wCEAAYEBAQFBAYFBQYJBgUGCQsIBgYICwwKCgsKCgwQDAwMDAwMEAwODxAPDgwTExQUExMcGxsbHB8fHx8fHx8fHx8BBwcHDQwNGBAQGBoVERUaHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fH//AABEIADwAPAMBEQACEQEDEQH/xACDAAEBAAMBAAAAAAAAAAAAAAAABwQGCAEBAQEBAQEBAAAAAAAAAAAAAAAFBgQCAxAAAQMDAwQBAwUAAAAAAAAAAQACAxEEBSEGBzFBEhMyYSIjUYHBQnIRAQAABAQDBgcBAAAAAAAAAAABAgMEETESBSEiMkFRcbHhE2GBkaHR8WIU/9oADAMBAAIRAxEAPwDqlAQEBAQEBAQEBAQTrdfN+2MFkJcfBDLkrqAls5hLWxNeOrPYa1cO9Ap9fcqdOOnOKtbbRVqy6o8sIsvZXL+29z3jceGSWGRfX1QTEFslBUhjxoT9CB9F6tr+SrHDKL53e11KMNXVK3pdyaICAgIMLNsyD8NfsxtBkXW0wsySAPcWH16np91F4qY6Y6c8OD6UYy64aunGGPgmPE3FMmMN7e7qxkTr4uayzjmMVw1rAKueA0yNq4mlTrp9VMsLHRjGpDm+qzue5QnwlpTcvbnBqXMmMxOA3rjZ9vxMtr5zGXEltbjxa2Vsn43NYyniX06D+Vy7hJLTqyxk6ndtVSarRmhU4y5Yx+7ohpJaCRQkaj9FoGUEBAQEBBpvJvIUGz8Q10TWzZa7q2ygd8RT5SPpr4tr07lcd5dQoy/1HJQ2+xjXn48JYZtD4x4/zWdzTN7bpc57XPFzaRy/OaQfCQj+sbKDwHfSn29eGytZp5vdqfJT3G9kpyezS8I/D171uVpnBAQEBAQQPelvHnedbfFZI1sY32sLWHo6P0tnLD/t7yP3UG4h7l3CWbLh5YtPaTe1Yxnl6uPngvbWta0NaA1rRRrRoAB2CvMw9QEBAQEBBAt232Zj5wglZi2SyxzW0VrE+Mu9sY8fzB3TyFdHj4016FQq803+qHL3ftp7aSSNlGGrsjj+PTtX1XWYEBAQEBAQKCoNNRoD3oUBAQEBAQEBAQEBAQEH/9k=');
 function drawImg(im,x,y,w,h){if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x,y,w,h);}
+// v18 intro HD literal: os logos da intro e as fotos/thumbs JPEG NAO sao
+// pixel art - no SWF original sao bitmaps com smoothed=true (F2F shape
+// 1007/bitmap 1006 167x259; Piologo shape 1011/bitmap 1010 232x279).
+// Forcar nearest a 1,83x (escala fisica do iPhone) destruia o
+// anti-aliasing e lia como baixa resolucao. Arte suave desenha com
+// smoothing de alta qualidade na resolucao fisica; sprites do jogo
+// seguem nearest pixel-perfect (v16).
+function drawSmooth(im,x,y,w,h){if(!im||!im.complete||!im.naturalWidth)return;
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(im,x,y,w,h);ctx.restore();ctx.imageSmoothingEnabled=false;}
+function drawCenteredSmooth(im,cx,cy,w){if(!im||!im.complete||!im.naturalWidth)return;var h=w*im.naturalHeight/im.naturalWidth;drawSmooth(im,cx-w/2,cy-h/2,w,h);return h;}
 function drawCentered(im,cx,cy,w){if(!im||!im.complete||!im.naturalWidth)return;var h=w*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,cx-w/2,cy-h/2,w,h);return h;}
 function drawCrop(im,sx,sy,sw,sh,x,y,w,h){if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,sx,sy,sw,sh,x,y,w,h);}
 var pixCanvas=document.createElement('canvas');
 function drawPixelated(im,cx,cy,w,h,block,alpha){
   if(!im||!im.complete||!im.naturalWidth)return;
   ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));
-  if(block<=1){ctx.drawImage(im,cx-w/2,cy-h/2,w,h);}
+  if(block<=1){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im,cx-w/2,cy-h/2,w,h);ctx.imageSmoothingEnabled=false;}
   else{
     var sw=Math.max(2,Math.round(w/block)),sh=Math.max(2,Math.round(h/block));
     pixCanvas.width=sw;pixCanvas.height=sh;
     var pctx=pixCanvas.getContext('2d');
+    pctx.imageSmoothingEnabled=true;pctx.imageSmoothingQuality='high';
     pctx.clearRect(0,0,sw,sh);pctx.drawImage(im,0,0,sw,sh);
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(pixCanvas,cx-w/2,cy-h/2,w,h);
@@ -529,7 +541,7 @@ function drawPressedFx(){
     text(fx.label,fx.w/2,fx.h/2+1,fx.size,fx.downColor);
   }else if(fx.kind==='card'){
     ctx.fillStyle='#fff';ctx.fillRect(0,0,fx.w,fx.h);
-    drawImg(IMG['photo'+(fx.index+1)],10,10,130,150);
+    drawSmooth(IMG['photo'+(fx.index+1)],10,10,130,150);
     text('#'+(fx.index+1),75,192,26,'#111');
     ctx.strokeStyle='#111';ctx.lineWidth=4;ctx.strokeRect(2,2,fx.w-4,fx.h-4);
   }
@@ -585,7 +597,7 @@ function drawTopAlert(){
   var top=-98+98*slide;
   ctx.fillStyle='#fff';ctx.fillRect(0,top,W,98);
   ctx.fillStyle='#222';ctx.fillRect(17,top+19,58,58);
-  if(IMG[topAlert.thumb])drawImg(IMG[topAlert.thumb],17,top+19,58,58);
+  if(IMG[topAlert.thumb])drawSmooth(IMG[topAlert.thumb],17,top+19,58,58);
   ctx.font='900 26px "Arial Black",Arial';ctx.textAlign='left';ctx.fillStyle='#111';
   ctx.fillText(topAlert.title||'ACHIEVEMENTS',100,top+42);
   ctx.font='900 30px "Arial Black",Arial';ctx.fillStyle='#e86a00';
@@ -757,13 +769,13 @@ function draw(){
     var f=screen==='splash'?0:introFrame;
     if(screen==='splash'||f<=76){
       var aF=screen==='splash'?1:(f<=46?1:Math.max(0,1-(f-46)/30));
-      var block=screen==='splash'?24:(f<34?Math.max(1,Math.round(26*(1-f/34))):1);
+      var block=screen==='splash'?1:(f<34?Math.max(1,Math.round(26*(1-f/34))):1); // v18 splash: logo formado em HD (antes bloco 24 parado = baixa resolucao)
       drawPixelated(IMG.f2f,320,470,262,169,block,aF);
     }
     if(screen==='intro'&&f>=92){
       var aP=f<126?(f-91)/35:(f<=166?1:Math.max(0,1-(f-166)/41));
       ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,aP));
-      drawImg(IMG.piologo,320-154,432-201,308,402);
+      drawSmooth(IMG.piologo,320-154,432-201,308,402);
       ctx.restore();
     }
     ctx.restore();return;
@@ -926,7 +938,7 @@ function draw(){
       var y=150+i*118-achScroll;
       ctx.fillStyle=achieves[i]?'#fff':'#bbb';ctx.fillRect(60,y,520,104);
       var thumb=(i===3&&!achieves[3])?IMG.achsecret:IMG['ach'+(i+1)];
-      drawImg(thumb,74,y+10,84,84);
+      drawSmooth(thumb,74,y+10,84,84);
       var label=(i===3&&!achieves[3])?'secret':ACH_NAMES[i];
       ctx.font='900 30px "Arial Black",Arial';ctx.textAlign='left';ctx.fillStyle=achieves[i]?'#111':'#777';
       ctx.fillText(label,180,y+55);
@@ -940,7 +952,7 @@ function draw(){
     for(var ci2=0;ci2<6;ci2++){
       var cx=80+(ci2%3)*175,cy=160+Math.floor(ci2/3)*290;
       ctx.fillStyle='#fff';ctx.fillRect(cx,cy,150,220);
-      if(photos[ci2]){drawImg(IMG['photo'+(ci2+1)],cx+10,cy+10,130,150);text('#'+(ci2+1),cx+75,cy+192,26,'#111');
+      if(photos[ci2]){drawSmooth(IMG['photo'+(ci2+1)],cx+10,cy+10,130,150);text('#'+(ci2+1),cx+75,cy+192,26,'#111');
         buttons.push({x:cx,y:cy,w:150,h:220,id:'photo'+ci2,fx:{kind:'card',index:ci2,x:cx,y:cy,w:150,h:220}});}
       else{ctx.fillStyle='#999';ctx.fillRect(cx+10,cy+10,130,150);text('?',cx+75,cy+85,60,'#fff');}
     }
@@ -967,14 +979,14 @@ function draw(){
   // overlays
   if(overlay==='compra'){
     ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
-    drawCentered(IMG.compra,320,450,470);
+    drawCenteredSmooth(IMG.compra,320,450,470);
     imgButton('closeOverlay',565,120,804,180,72);
     imgButton('visual',557,340,807,180,65,{hitX:340,hitY:804,hitW:180,hitH:72});
   }
   if(overlay==='photo'){
     ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
     ctx.fillStyle='#fff';ctx.fillRect(50,150,540,560);
-    drawImg(IMG['photo'+(photoIndex+1)],75,175,490,400);
+    drawSmooth(IMG['photo'+(photoIndex+1)],75,175,490,400);
     ctx.font='700 24px Arial';ctx.textAlign='center';ctx.fillStyle='#111';
     wrapText(PHOTO_CAPTIONS[photoIndex],320,630,480,30);
     imgButton('closeOverlay',565,210,748,220,88);
@@ -996,7 +1008,7 @@ function draw(){
     // DefineSprite_590 convertidos; Tomeli e as tres Rolinhas, sem frame
     // proprio, montados no circulo e convertidos do mesmo jeito).
     var medalImg=G.newBest?['medal_tomeli','medal1','medal2','medal_rolinhas','medal4'][G.char]:'medal0';
-    drawCentered(IMG[medalImg],215,430,170);
+    drawCenteredSmooth(IMG[medalImg],215,430,170);
     text('MEDAL',215,545,24,'#e86a00');
     text('SCORE',430,360,28,'#e86a00');text(String(G.score),430,420,72,'#ff7a00');
     text('BEST',430,500,28,'#e86a00');text(String(save.pontos),430,560,72,'#ff7a00');
