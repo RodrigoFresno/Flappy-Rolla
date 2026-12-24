@@ -46,7 +46,7 @@ var W=640,H=960,GROUND_Y=800;
 // as faixas acima/abaixo viram cenario continuo (ceu/terra), sem barras.
 var VIEW_H=960,OFF_Y=0;
 var RS=1; // v16 HD: escala canvas fisico/design (pixel-perfect)
-var DIAG='v16 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
+var DIAG='v17 i? s? w? st?',DIAG_VIS=960; // marcador temporario de diagnostico (remover quando a faixa sumir)
 function resizeView(){
   var wrap=document.getElementById('wrap');
   // iOS standalone com black-translucent: a pagina sobe sob a barra de
@@ -120,7 +120,7 @@ function resizeView(){
     if(typeof fadeCanvas!=='undefined'){fadeCanvas.width=cv.width;fadeCanvas.height=cv.height;}
   }
   // Marcador temporario: medidas reais do aparelho para o print do Rodrigo.
-  DIAG='v16 rs'+RS.toFixed(2)+' cv'+cv.width+'x'+cv.height+' i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
+  DIAG='v17 rs'+RS.toFixed(2)+' cv'+cv.width+'x'+cv.height+' i'+(window.innerHeight||0)+' s'+((window.screen&&window.screen.height)||0)+
        ' w'+(wrap.clientHeight||0)+' st'+(standalone?1:0);
   var visCss=Math.min(ih,Math.max(window.innerHeight||0,(window.screen&&window.screen.height)||0));
   DIAG_VIS=Math.max(60,Math.min(VIEW_H,Math.round(visCss*W/(wrap.clientWidth||iw||W))));
@@ -291,7 +291,17 @@ function unlockAll(){
     achieves.every(function(a){return a;})&&
     photos.every(function(p){return p;});
   if(already){
-    showTopAlert('TUDO JÁ LIBERADO!','medal4','DESBLOQUEADO');
+    // Toggle (pedido do Rodrigo): clicar com tudo liberado zera e volta
+    // ao normal. Deteccao pelo estado, sem flag: quem ja estava com tudo
+    // desbloqueado pela versao antiga zera no primeiro clique.
+    // Recorde (save.pontos) e opcoes ficam intactos.
+    save.caracterUnlocked=0;
+    save.selPlayer=0;
+    selIndex=0;
+    for(var a=0;a<achieves.length;a++)achieves[a]=false;
+    for(var b=0;b<photos.length;b++)photos[b]=false;
+    persist();
+    showTopAlert('TUDO ZERADO!','medal0','BLOQUEADO');
     tocaSom(35);
     return;
   }
