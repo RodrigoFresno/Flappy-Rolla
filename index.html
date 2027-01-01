@@ -383,8 +383,8 @@ function flap(){
   G.vel=CHARS[G.char].impulse;if(G.char===1)G.flapT=8; // Pastor: jumpastorAnim original (symbol399, 8 frames @30fps)
 }
 function birdBox(){
-  var w=G.char===4?120:(G.char===3?105:(G.char===5?92:78));
-  var h=G.char===2?110:(G.char===5?64:70);
+  var w=G.char===4?120:(G.char===3?105:(G.char===5?78:78));
+  var h=G.char===2?110:(G.char===5?54:70);
   return{x:G.x-w/2,y:G.y-h/2,w:w,h:h};
 }
 function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
@@ -1107,7 +1107,7 @@ function draw(){
       }
     }else{
     // sprite de voo no mesmo tamanho/posicao do frame final da cutscene
-    var bw=[150,120,105,150,215,140][G.char];
+    var bw=[150,120,105,150,215,118][G.char];
     var bScale=bw/[136,102,91,127,204,135][G.char];
     ctx.save();ctx.translate(G.x,G.y);
     var rot=0;
@@ -1173,16 +1173,16 @@ function draw(){
           // morto DENTRO DA TERRA igual aos outros: monte verde original,
           // cabeca (olho fechado) enterrada, bundinha/asinha pra fora;
           // afunda nos primeiros frames e fica, chao parado (freeze)
-          var dw5=178,dh5=dw5*460/474;
-          drawImg(IMG.bird5dead,-dw5/2,-dh5+40-34*(1-Math.min(1,G.deadT/10)),dw5,dh5);
+          var dw5=150,dh5=dw5*460/474;
+          drawImg(IMG.bird5dead,-dw5/2,-dh5+34-29*(1-Math.min(1,G.deadT/10)),dw5,dh5);
         }else if(G.dead){
-          drawImg(IMG.bird_home,-70,-50,140,100); // caindo: olho fechado
+          drawImg(IMG.bird_home,-59,-42,118,84); // caindo: olho fechado
         }else if(IMG.bird_home_anim&&IMG.bird_home_anim.complete&&IMG.bird_home_anim.naturalWidth){
           var pf=frame%10;
           ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-          ctx.drawImage(IMG.bird_home_anim,(pf%13)*402,Math.floor(pf/13)*345,402,345,-70,-60-pf*0.6,140,120);
+          ctx.drawImage(IMG.bird_home_anim,(pf%13)*402,Math.floor(pf/13)*345,402,345,-59,-51-pf*0.5,118,101);
           ctx.imageSmoothingEnabled=false;
-        }else drawImg(IMG.bird_open,-70,-50,140,100);
+        }else drawImg(IMG.bird_open,-59,-42,118,84);
       }else if(birdIm&&birdIm.complete&&birdIm.naturalWidth){
         var bh=ow*birdIm.naturalHeight/birdIm.naturalWidth;
         var baseH=bw*[135,144,192,109,99,96][G.char]/[136,102,91,127,204,135][G.char];
