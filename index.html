@@ -23,17 +23,16 @@
    estendidos bem alem da tela sem scroll, e um preenchimento areia fixo
    atras do jogo cobrindo abaixo do rodape. Qualquer faixa descoberta le
    como chao/areia, nunca branco nem azul. */
-html{margin:0;padding:0;background:#ffde79;height:calc(100vh + 160px);height:calc(100lvh + 160px);min-height:130vh;min-height:130lvh;width:100%;overflow:hidden;position:fixed;top:0;left:0;right:0;bottom:auto;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
-body{margin:0;padding:0;background:linear-gradient(to bottom,#00ccff 0,#00ccff calc(100vh - 64px),#ffde79 calc(100vh - 64px),#ffde79 100%);background:linear-gradient(to bottom,#00ccff 0,#00ccff calc(100lvh - 64px),#ffde79 calc(100lvh - 64px),#ffde79 100%);height:calc(100vh + 160px);height:calc(100lvh + 160px);min-height:130vh;min-height:130lvh;width:100%;overflow:hidden;position:fixed;top:0;left:0;right:0;bottom:auto;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+html{margin:0;padding:0;background:#00ccff;height:var(--app-h,100%);overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+body{margin:0;padding:0;background:#00ccff;height:var(--app-h,100%);overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
 body{display:flex;align-items:center;justify-content:center}
-#bottomFill{position:fixed;left:0;right:0;top:calc(100vh - 2px);top:calc(100lvh - 2px);height:220px;background:#ffde79;pointer-events:none}
-#wrap{position:fixed;top:0;left:0;right:0;bottom:auto;margin:0 auto;width:100vw;height:calc(100vh + env(safe-area-inset-top,0px));height:calc(100lvh + env(safe-area-inset-top,0px));background:linear-gradient(to bottom,#00ccff 0%,#00ccff 92%,#ffde79 92%,#ffde79 100%)}
+#wrap{position:fixed;top:0;left:0;right:0;bottom:auto;margin:0 auto;width:100vw;height:calc(100vh + env(safe-area-inset-top,0px));height:calc(100lvh + env(safe-area-inset-top,0px));background:#00ccff}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #safeProbe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none}
 </style>
 </head>
 <body>
-<h1 style="position:absolute;left:-9999px">Flappy Rola</h1><p style="position:absolute;left:-9999px">Jogo Flappy Rola recriado: toque para começar, escolha Tomeli, Pastor, Chuck, Rolinhas ou Bruno e toque para voar entre os canos.</p><div id="safeProbe"></div><div id="bottomFill"></div><div id="wrap"><canvas id="game" width="640" height="960" tabindex="0" role="application" aria-label="Flappy Rola. Toque para começar e para voar."></canvas></div>
+<h1 style="position:absolute;left:-9999px">Flappy Rola</h1><p style="position:absolute;left:-9999px">Jogo Flappy Rola recriado: toque para começar, escolha Tomeli, Pastor, Chuck, Rolinhas ou Bruno e toque para voar entre os canos.</p><div id="safeProbe"></div><div id="wrap"><canvas id="game" width="640" height="960" tabindex="0" role="application" aria-label="Flappy Rola. Toque para começar e para voar."></canvas></div>
 <div id="videoOverlay" style="display:none;position:fixed;inset:0;background:#000;z-index:50;flex-direction:column;align-items:center;justify-content:center">
 <video id="videoPlayer" playsinline webkit-playsinline preload="none" controls style="width:100%;max-height:82vh;background:#000"></video>
 <div id="videoLoading" style="display:none;position:absolute;top:44%;left:0;right:0;text-align:center;color:#fff;font:900 30px 'Arial Black',Arial,sans-serif;text-shadow:0 3px 0 #000;pointer-events:none">CARREGANDO…</div>
@@ -121,6 +120,7 @@ function resizeView(){
     wrap.style.height='min(calc(100lvh + env(safe-area-inset-top,0px)),calc(100vw * 1.5))';
   }
   wrap.style.top='0px';wrap.style.bottom='auto';
+  document.documentElement.style.setProperty('--app-h',ih+'px'); // v31: html/body/wrap destravados na altura fisica (preset iForce), canvas pinta ate o rodape
   // v16 HD pixel-perfect: canvas na resolucao fisica da tela
   // (largura exibida x DPR / 640, teto 2x; iPhone 390pt DPR3 -> 1.828,
   // canvas 1170px). Desenho segue em coordenadas de design 640 via
@@ -795,11 +795,10 @@ function drawZueira(){
   var sorted=Z.pipes.slice().sort(function(a,b){var la=a.state==='leaving'?1:0,lb=b.state==='leaving'?1:0;return lb-la||b.x-a.x;}); // saindo atras de tudo
   sorted.forEach(function(p){
     if(!ready)return;
-    ctx.save();ctx.beginPath();ctx.rect(0,-OFF_Y,W,GROUND_Y+48+OFF_Y);ctx.clip(); // v30 cano entra no chao e para, nao vaza pra terra
     ctx.save();ctx.globalAlpha=p.alpha;
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     drawZueiraPipe(im,p);
-    ctx.restore();ctx.restore();ctx.imageSmoothingEnabled=false;
+    ctx.restore();ctx.imageSmoothingEnabled=false;
   });
   // Entrada: cutscene original cut0 (celulas 463x215, 6 colunas) na escala
   // do tamanho atual do modo -- frame final (char 165px na folha) casa com
@@ -1087,9 +1086,9 @@ function draw(){
           drawImg(IMG.pipe_bottom,b.x,botY,110,525);
           ctx.restore();
         }else{
-          ctx.save();ctx.beginPath();ctx.rect(0,-OFF_Y,W,GROUND_Y+48+OFF_Y);ctx.clip(); // v30 cano para no chao, sem vazar pra area morta
+          if(OFF_Y>0&&botEnd<viewBot&&IMG.pipe_bottom&&IMG.pipe_bottom.naturalWidth)
+            ctx.drawImage(IMG.pipe_bottom,0,405,147,120,b.x,botEnd-2,110,viewBot-botEnd+2);
           drawImg(IMG.pipe_bottom,b.x,botY,110,525);
-          ctx.restore();
         }
       }
       if(b.photo){drawImg(IMG.polaroid,b.x+150,b.photoY,44,66);text(String(b.photo),b.x+172,b.photoY+30,22,'#111');}
@@ -1687,11 +1686,11 @@ function loop(ts){
 // do gradiente fica sempre ceu, entao a faixa do relogio nao muda.
 var bottomFillEl=document.getElementById('bottomFill'),lastBottomFill='';
 function syncBottomFill(){
-  var c=(screen==='splash'||screen==='intro')?'#ffffff':'#ffde79';
+  var c=(screen==='splash'||screen==='intro')?'#ffffff':'#00ccff'; // v31 sem barra amarela DOM
   if(c===lastBottomFill)return;lastBottomFill=c;
   if(bottomFillEl)bottomFillEl.style.background=c;
   if(document.documentElement)document.documentElement.style.background=c;
-  if(document.body)document.body.style.background='linear-gradient(to bottom,#00ccff 0,#00ccff calc(100lvh - 64px),'+c+' calc(100lvh - 64px),'+c+' 100%)';
+  if(document.body)document.body.style.background=c;
 }
 function drawDiag(){} // oficial: sem rodape de diagnostico
 requestAnimationFrame(loop);
