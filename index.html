@@ -606,7 +606,7 @@ function zueiraRecord(){
   try{return parseInt(localStorage.getItem('flappyrola-zueira-recorde')||'0',10)||0;}catch(e){return 0;}
 }
 function newZueira(){
-  Z={count:0,thrust:0,popups:[],shake:0,x:150,y:576,vel:0,started:false,over:false,intro:90,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760)]};
+  Z={count:0,thrust:0,popups:[],shake:0,x:150,y:576,vel:0,started:false,over:false,intro:33,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760)]};
   zueiraFala(40,'abertura Tomelirolla! Tomelirolla!'); // entrada dele
 }
 function zueiraFala(id,label){
@@ -691,14 +691,12 @@ function stepZueira(){
   scrollX+=ZUEIRA_SPEED;cityX+=2; // mundo rolando fluido sem parar
   Z.groupX=Math.sin(frame/16)*10;
   if(Z.intro>0){
-    // entrada: cutscene ORIGINAL do Tomeli (folha cut0, 33 frames) antes
-    // de tudo -- Bird sozinho voando (f1-13), Tomeli entra SEM o passaro,
-    // de ladinho com a perninha esticada indo coçar (f14-18), pega/coxa
-    // o Bird (f19+) e fica carregando. 2 ticks por frame (66) + segura
-    // coxando nos frames finais (24) = 90 ticks, 3s, sem toque pulando.
+    // v35 TESTE (Rodrigo): entrada do zueira EXATAMENTE como a do jogo
+    // normal -- cutscene original cut0, 33 frames, 1 tick por frame,
+    // corte direto pro gameplay. Sem crossfade, sem segurar coxando.
     Z.intro--;
-    var e=90-Z.intro;
-    if(e>=36&&!Z.cutSound){Z.cutSound=true;tocaSom(29);} // risada ao pegar, igual a cutscene (soundFrame 19)
+    var e=33-Z.intro;
+    if(e===19&&!Z.cutSound){Z.cutSound=true;tocaSom(29);} // risada no frame 19, igual ao normal (CUTS[0].soundFrame)
     Z.x=150;Z.y=576; // posicao final grudada; quem se move e a cutscene
     return;
   }
@@ -820,39 +818,16 @@ function drawZueira(){
     drawZueiraPipe(im,p);
     ctx.restore();ctx.imageSmoothingEnabled=false;
   });
-  // Entrada: cutscene original cut0 (celulas 463x215, 6 colunas) na escala
-  // do tamanho atual do modo -- frame final (char 165px na folha) casa com
-  // os ~185px do sprite de gameplay centrado em (150,576): escala 1.12,
-  // origem (-264,482). Bird sozinho, ele sem o passaro indo coçar, pega
-  // e coxa; no fim segura alternando os frames 24-33 dele coxando.
+  // v35 TESTE (Rodrigo): entrada do zueira igual a do jogo normal --
+  // mesmo sprite cut0, mesmo tamanho/escala e posicao do normal
+  // (CUTS[0]: origem -166,504, celula 463x215 na escala 0.909 = 421x195),
+  // 33 frames secos, 1 tick por frame, corte direto pro gameplay.
   if(Z.intro>0){
     var cim=IMG.cut0;
     if(cim&&cim.complete&&cim.naturalWidth){
-      // v34 entrada LINEAR: crossfade entre frames consecutivos a cada
-      // tick (sem o tranco de segurar 2 ticks), segura coxando em
-      // ping-pong 23..32..23 (sem salto de loop) e crossfade final pro
-      // sprite de gameplay, mesma posicao/escala -- sem pulo no fim.
-      var e=90-Z.intro;
-      var pos;
-      if(e<66)pos=e/2; // 0..33 linear
-      else{var hp=(e-66)/2;pos=23+(hp<=9?hp:18-hp);} // ping-pong suave
-      var cf=Math.min(32,Math.floor(pos)),frac=Math.min(1,pos-cf);
-      var drawCut=function(f,alpha){
-        if(alpha<=0)return;
-        ctx.save();ctx.globalAlpha=alpha;
-        ctx.drawImage(cim,(f%6)*463,Math.floor(f/6)*215,463,215,-264,482,519,241);
-        ctx.restore();
-      };
-      var fadeOut=e>=80?Math.max(0,1-(e-80)/10):1;
-      drawCut(cf,fadeOut);
-      if(frac>0&&cf<32)drawCut(cf+1,frac*fadeOut);
-      if(e>=80&&ready){ // sprite de gameplay entra por cima, sem corte
-        ctx.save();ctx.globalAlpha=(e-80)/10;
-        ctx.translate(Z.x,Z.y);
-        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-        ctx.drawImage(im,292,1520,292,290,-96,-95,192,190);
-        ctx.restore();ctx.imageSmoothingEnabled=false;
-      }
+      var cf=Math.min(32,33-Z.intro-1);
+      if(cf<0)cf=0;
+      ctx.drawImage(cim,(cf%6)*463,Math.floor(cf/6)*215,463,215,-166,504,421,195);
     }
   }else if(ready){
     // Tomeli carregando o Bird (mais ~20% menor); inclinacao segue a fisica.
