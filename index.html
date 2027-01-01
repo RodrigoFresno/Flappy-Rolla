@@ -1497,14 +1497,16 @@ function videoEnterFullscreen(){
   var vp=document.getElementById('videoPlayer'),ov=document.getElementById('videoOverlay');
   if(!vp)return;
   try{
-    if(vp.webkitEnterFullscreen){vp.webkitEnterFullscreen();return;}
+    if(vp.webkitEnterFullscreen){vp.webkitEnterFullscreen();
+      setTimeout(function(){if(videoOpen&&!vp.webkitDisplayingFullscreen)videoRotateFallback(true);},700);
+      return;}
   }catch(e){}
   try{
     var el=ov||vp;
     var req=el.requestFullscreen||el.webkitRequestFullscreen;
     if(req){
       var r=req.call(el);
-      var lock=function(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});}catch(e){}};
+      var lock=function(){try{if(window.screen.orientation&&window.screen.orientation.lock)window.screen.orientation.lock('landscape').catch(function(){});}catch(e){}};
       if(r&&r.then)r.then(lock).catch(function(){videoRotateFallback(true);});
       else lock();
       return;
@@ -1514,7 +1516,7 @@ function videoEnterFullscreen(){
 }
 function videoExitFullscreen(){
   videoRotateFallback(false);
-  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+  try{if(window.screen.orientation&&window.screen.orientation.unlock)window.screen.orientation.unlock();}catch(e){}
   try{
     if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
     else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
@@ -1572,6 +1574,7 @@ function openVideo(){
   var ov=document.getElementById('videoOverlay'),vp=document.getElementById('videoPlayer');
   if(!ov||!vp)return;
   videoOpen=true;videoFsTried=false;
+  vp.removeAttribute('playsinline');vp.removeAttribute('webkit-playsinline');
   ov.style.display='flex';setBGMVol(0);
   if(AC&&AC.state==='running')AC.suspend();
   var wrap=document.getElementById('wrap');if(wrap)wrap.style.visibility='hidden';
@@ -1583,6 +1586,7 @@ function openVideo(){
 }
 function closeVideo(){
   videoExitFullscreen();
+  var vpx=document.getElementById('videoPlayer');if(vpx){vpx.setAttribute('playsinline','');vpx.setAttribute('webkit-playsinline','');}
   var ov=document.getElementById('videoOverlay'),vp=document.getElementById('videoPlayer');
   if(vp)vp.pause();
   if(ov)ov.style.display='none';
