@@ -59,7 +59,7 @@ var W=640,H=960,GROUND_Y=800;
 // VIEW_H cresce com a proporcao da viewport e o palco original 640x960 fica
 // centralizado com offset OFF_Y. Logica/coordenadas/toque seguem em 640x960;
 // as faixas acima/abaixo viram cenario continuo (ceu/terra), sem barras.
-var VIEW_H=960,OFF_Y=0;
+var VIEW_H=960,OFF_Y=0,UI_UP=0,CUR_SHIFT=0; // v32: menus/intro sobem p/ meio em tela alta
 var RS=1; // v16 HD: escala canvas fisico/design (pixel-perfect)
 var DIAG='',DIAG_VIS=960;
 function resizeView(){
@@ -130,7 +130,7 @@ function resizeView(){
   var dispW=wrap.clientWidth||iw;
   var rs=Math.max(1,Math.min(2,(dispW*dpr)/W));
   if(Math.abs(vh-VIEW_H)>2||cv.width!==Math.round(W*rs)||Math.abs(rs-RS)>0.01){
-    VIEW_H=vh;OFF_Y=VIEW_H-H;RS=rs; // v30 ordem do Rodrigo: jogo descido ate o limite inferior, extensao toda em cima (ceu/blur), sem faixa morta embaixo
+    VIEW_H=vh;OFF_Y=VIEW_H-H;UI_UP=Math.round(OFF_Y*0.42);RS=rs; // v30 ordem do Rodrigo: jogo descido ate o limite inferior, extensao toda em cima (ceu/blur), sem faixa morta embaixo
     cv.width=Math.round(W*RS);cv.height=Math.round(VIEW_H*RS);
     ctx.imageSmoothingEnabled=false;
     if(typeof fadeCanvas!=='undefined'){fadeCanvas.width=cv.width;fadeCanvas.height=cv.height;}
@@ -527,14 +527,14 @@ function button(x,y,w,h,label,opts){
   ctx.strokeStyle=opts.border||'#fff';ctx.lineWidth=4;ctx.strokeRect(x+2,y+2,w-4,h-4);
   text(label,x+w/2,y+h/2+1,opts.size||30,opts.color||'#fff');
   var downColor=(opts.bg&&opts.bg!=='#111'&&opts.bg!=='#888')?opts.bg:'#111';
-  return{x:x,y:y,w:w,h:h,id:opts.id||label,
-    fx:{kind:'generic',x:x,y:y,w:w,h:h,label:label,size:opts.size||30,downColor:downColor}};
+  return{x:x,y:y-CUR_SHIFT,w:w,h:h,id:opts.id||label,
+    fx:{kind:'generic',x:x,y:y-CUR_SHIFT,w:w,h:h,label:label,size:opts.size||30,downColor:downColor}};
 }
 var buttons=[];
 // Teste do olhinho na home (invertido): normal olho aberto (bird_open),
 // segurar no passarinho fecha o olho (bird_home), soltar abre de novo.
 var homeBirdHeld=false,homeBirdPointerId=null;
-function homeBirdHit(x,y){return x>=210&&x<=430&&y>=250&&y<=430;}
+function homeBirdHit(x,y){return x>=210&&x<=430&&y>=250-UI_UP&&y<=430-UI_UP;}
 function homeBirdRelease(){homeBirdHeld=false;homeBirdPointerId=null;}
 // Efeito de apertar: ao tocar, mostra o estado "down" original do botao
 // afundando/encolhendo um pouquinho e voltando, sem atrasar a acao (ela
@@ -552,9 +552,9 @@ function drawButtonImage(im,x,y,w,h,alpha,flip){
 function imgButton(id,btnId,x,y,w,h,opts){
   opts=opts||{};
   drawButtonImage(IMG['btn'+btnId],x,y,w,h,opts.alpha,opts.flip);
-  buttons.push({x:opts.hitX!==undefined?opts.hitX:x,y:opts.hitY!==undefined?opts.hitY:y,
+  buttons.push({x:opts.hitX!==undefined?opts.hitX:x,y:(opts.hitY!==undefined?opts.hitY:y)-CUR_SHIFT,
     w:opts.hitW!==undefined?opts.hitW:w,h:opts.hitH!==undefined?opts.hitH:h,id:id,
-    fx:{kind:'img',img:'btn'+btnId+'_down',x:x,y:y,w:w,h:h,alpha:opts.alpha,flip:opts.flip}});
+    fx:{kind:'img',img:'btn'+btnId+'_down',x:x,y:y-CUR_SHIFT,w:w,h:h,alpha:opts.alpha,flip:opts.flip}});
 }
 function drawPressedFx(){
   if(!pressedFx)return;
@@ -1014,18 +1014,23 @@ function draw(){
     if(screen==='splash'||f<=76){
       var aF=screen==='splash'?1:(f<=46?1:Math.max(0,1-(f-46)/30));
       var block=screen==='splash'?1:(f<34?Math.max(1,Math.round(26*(1-f/34))):1); // v18 splash: logo formado em HD (antes bloco 24 parado = baixa resolucao)
-      drawPixelated(IMG.f2f,320,470,262,169,block,aF);
+      drawPixelated(IMG.f2f,320,470-UI_UP,262,169,block,aF); // v32 logo da intro mais pro meio
     }
     if(screen==='intro'&&f>=92){
       var aP=f<126?(f-91)/35:(f<=166?1:Math.max(0,1-(f-166)/41));
       ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,aP));
-      drawSmooth(IMG.piologo,320-154,432-201,308,402);
+      drawSmooth(IMG.piologo,320-154,432-201-UI_UP,308,402); // v32 idem
       ctx.restore();
     }
     ctx.restore();return;
   }
 
   drawBackground(screen==='home'||screen==='game'||screen==='select'||screen==='zueira');
+  // v32 ordem do Rodrigo: menu e voltar mais pra cima/no meio da tela alta
+  // (a composicao desceu junto com o jogo na v30/v31 e sobrou ceu em cima).
+  // So as telas de menu sobem; gameplay/zueira/overlays intactos.
+  CUR_SHIFT=(screen==='home'||screen==='select'||screen==='extras'||screen==='achievements'||screen==='collections'||screen==='options'||screen==='credits')?UI_UP:0;
+  if(CUR_SHIFT){ctx.save();ctx.translate(0,-CUR_SHIFT);}
 
   if(screen==='home'){
     // Proporções da home oficial: logo branco ocupando quase toda a largura
@@ -1269,7 +1274,7 @@ function draw(){
       var cx=80+(ci2%3)*175,cy=160+Math.floor(ci2/3)*290;
       ctx.fillStyle='#fff';ctx.fillRect(cx,cy,150,220);
       if(photos[ci2]){drawSmooth(IMG['photo'+(ci2+1)],cx+10,cy+10,130,150);text('#'+(ci2+1),cx+75,cy+192,26,'#111');
-        buttons.push({x:cx,y:cy,w:150,h:220,id:'photo'+ci2,fx:{kind:'card',index:ci2,x:cx,y:cy,w:150,h:220}});}
+        buttons.push({x:cx,y:cy-CUR_SHIFT,w:150,h:220,id:'photo'+ci2,fx:{kind:'card',index:ci2,x:cx,y:cy-CUR_SHIFT,w:150,h:220}});}
       else{ctx.fillStyle='#999';ctx.fillRect(cx+10,cy+10,130,150);text('?',cx+75,cy+85,60,'#fff');}
     }
     imgButton('voltar',565,210,778,220,88);
@@ -1295,6 +1300,7 @@ function draw(){
     imgButton('voltar',565,226,609,189,75);
   }
 
+  if(CUR_SHIFT){ctx.restore();CUR_SHIFT=0;}
   // overlays
   if(overlay==='compra'){
     ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
@@ -1451,7 +1457,7 @@ function handleTap(x,y){
     if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){startPressedFx(b);onButton(b.id);return;}}
   if(screen==='splash'){startIntro();return;}
   if(screen==='intro')return;
-  if(screen==='home'&&y>85&&y<210&&x>45&&x<595){titleRevealed=!titleRevealed;tocaSom(31);if(titleRevealed)spawnPuff(470,126);return;}
+  if(screen==='home'&&y>85-UI_UP&&y<210-UI_UP&&x>45&&x<595){titleRevealed=!titleRevealed;tocaSom(31);if(titleRevealed)spawnPuff(470,126-UI_UP);return;}
   if(screen==='zueira'){zueiraFlap();return;}
   if(screen==='game'&&!overlay)flap();
 }
