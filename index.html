@@ -606,7 +606,7 @@ function zueiraRecord(){
   try{return parseInt(localStorage.getItem('flappyrola-zueira-recorde')||'0',10)||0;}catch(e){return 0;}
 }
 function newZueira(){
-  Z={count:0,thrust:0,popups:[],shake:0,x:150,y:576,vel:0,started:false,over:false,intro:33,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760)]};
+  Z={count:0,thrust:0,popups:[],shake:0,x:170,y:580,vel:0,started:false,over:false,intro:33,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760)]};
   zueiraFala(40,'abertura Tomelirolla! Tomelirolla!'); // entrada dele
 }
 function zueiraFala(id,label){
@@ -649,15 +649,15 @@ function zueiraFalaNaCarcada(){
   }
 }
 var ZUEIRA_SPEED=7; // scroll do fundo/chao, fluido igual ao jogo normal
-var Z_SLOT0=277,Z_SLOT_DX=84,Z_MAXTRAIN=4; // pilha na frente, juntinha (mais ~20% menor)
+var Z_SLOT0=291,Z_SLOT_DX=81,Z_MAXTRAIN=4; // v36 pilha na frente: esquerda visivel do cano 245 = direita do Bird, folga zero
 var Z_GRAV=4,Z_IMPULSE=-28,Z_VMAX=20; // fisica do Tomeli no jogo normal
-var Z_GROUND=702; // centro dele encostando no chao (chao em 800): caiu, PERDEU
+var Z_GROUND=726; // v36 centro com sprite normal (metade 74): base encosta no chao em 800, caiu PERDEU
 function zueiraPipe(x){
   return {x:x,top:500+Math.floor(Math.random()*3)*16,state:'normal',alpha:1,sway:Math.random()*6.28};
 }
 function zueiraButtY(p){return Math.round(p.top+(985-p.top)*0.28);} // bundinha do cano
 function zueiraSlotX(i){return Z_SLOT0+i*Z_SLOT_DX;}
-function zueiraBirdY(){return Z.y+24;} // Bird na frente dele, mais embaixo
+function zueiraBirdY(){return Z.y+19;} // Bird na frente dele, offset escalado pro tamanho normal
 function zueiraFlap(){
   if(!Z)newZueira();
   if(Z.over||Z.intro>0)return; // perdeu: so resetar/menu da caixa; entrada: animacao dele carcando o Bird
@@ -672,9 +672,9 @@ function zueiraLose(){
 }
 function zueiraImpact(p){
   p.state='bent';Z.count++;Z.shake=7;Z.thrust=16;
-  Z.popups.push({x:185,y:Z.y-70,t:0}); // +1 na cara dele, igual ao video
+  Z.popups.push({x:210,y:Z.y-60,t:0}); // +1 na cara dele, igual ao video
   tocaSom(4); // Moeda: plim plim
-  spawnPuff(zueiraSlotX(0)-70,zueiraButtY(p)); // puff no encaixe grudado
+  spawnPuff(zueiraSlotX(0)-46,zueiraButtY(p)); // puff no encaixe grudado (245)
   if(Z.count>zueiraRecord()){
     try{localStorage.setItem('flappyrola-zueira-recorde',String(Z.count));}catch(e){}
   }
@@ -697,12 +697,12 @@ function stepZueira(){
     Z.intro--;
     var e=33-Z.intro;
     if(e===19&&!Z.cutSound){Z.cutSound=true;tocaSom(29);} // risada no frame 19, igual ao normal (CUTS[0].soundFrame)
-    Z.x=150;Z.y=576; // posicao final grudada; quem se move e a cutscene
+    Z.x=170;Z.y=580; // v36 posicao final = gameplay normal; quem se move e a cutscene
     return;
   }
   // fisica do jogo: sem tocar, cai com gravidade; caiu no chao, PERDE
   if(!Z.started){
-    Z.y=576+Math.sin(frame/9)*7; // Get Ready balancando, igual ao jogo
+    Z.y=580+Math.sin(frame/9)*7; // Get Ready balancando, igual ao jogo
   }else{
     Z.vel+=Z_GRAV;
     if(Z.vel>Z_VMAX)Z.vel=Z_VMAX;
@@ -736,10 +736,10 @@ function stepZueira(){
   });
   Z.pipes=Z.pipes.filter(function(q){return q.x>-220&&q.alpha>0;});
   // Tomeli fixo a esquerda carregando o Bird GRUDADO na bundinha do cano
-  // mais perto (Bird direita 207 = bundinha 207, zero folga); o vai-e-vem
-  // da carcada empurra pra dentro, nunca abre espaco
+  // mais perto (Bird direita 245 = esquerda visivel do cano 245, zero
+  // folga); o vai-e-vem da carcada empurra pra dentro, nunca abre espaco
   var th=Z.thrust>0?Math.sin((14-Z.thrust)/14*Math.PI)*12:Math.max(0,Math.sin(frame/6))*4;
-  Z.x=150+Math.max(0,Z.groupX)+th; // recuo do grupo nunca abre espaco: so o cano vem pra cima dele
+  Z.x=170+Math.max(0,Z.groupX)+th; // recuo do grupo nunca abre espaco: so o cano vem pra cima dele
 }
 // Caixa de quando perde: UMA so, a do jogo normal, usada igualzinha no
 // jogo normal e no modo zueira (mesmo painel, medalha, SCORE/BEST, NEW!
@@ -778,23 +778,21 @@ function drawZueiraPipe(im,p){
   // distorcao tremida medida no video: fatias horizontais deslocadas em
   // senoide 2Hz, amplitude maior no topo (~4px no palco), entortado treme
   // mais que o normal
-  var ph=985-p.top,sh=1520*ph/700;
+  var ph=985-p.top;
   var bent=p.state!=='normal'; // entortado continua entortado ao sair do trem
   var sx=bent?314:0,sw=bent?402:314;
-  // v30 medido no sprite (alpha>128, palco 640): o entortado e um zoom do
-  // normal -- na mesma caixa dw=141 a largura visivel maxima dele era
-  // 141,0 contra 107,8 do normal (+30,8%, o "grandao" depois de coxado).
-  // Entortado em dw=112: largura visivel maxima 112,0 = so +3,9% do
-  // normal, so o efeito. Proporcao inteira: altura escala junto
-  // (112/141), mostrando mais corpo do sprite pra seguir atravessando
-  // o chao ate 985; centro da bundinha (linha 320 do sprite) ancorado
-  // no zueiraButtY e borda esquerda fixa em p.x-70,5 (encaixe grudado
-  // no Bird, folga zero, pilha DX=84 intacta).
-  var dw=bent?112:141;
-  var vs=(700/1520)*(112/141); // escala vertical proporcional do entortado
+  // v36 cano do tamanho normal do jogo: cano normal desenha caixa 110
+  // com conteudo visivel 104 (139/147). O crop do zueira (314) tem 31px
+  // de margem transparente a esquerda, entao caixa 115,4 = visivel 104
+  // exato. Entortado caixa/visivel 108 = +3,9%, so o efeito aprovado.
+  // Proporcao inteira: escala vertical acompanha a horizontal; centro
+  // da bundinha (linha 320) ancorado no zueiraButtY; esquerda VISIVEL
+  // fixa em p.x-46 (slot0 291 -> 245 = direita do Bird, folga zero).
+  var dw=bent?108:115.4;
+  var vs=bent?(700/1520)*(108/141):dw/314; // escala vertical proporcional
   var y0=bent?zueiraButtY(p)-320*vs:p.top;
-  var dh=985-y0,shB=bent?dh/vs:sh;
-  var x0=bent?p.x-70.5:p.x-dw/2;
+  var dh=985-y0,shB=dh/vs;
+  var x0=bent?p.x-46:p.x-46-31*dw/314;
   var slices=14,amp=bent?2.2:1.0; // so a animacaozinha tremida, leve
   for(var s=0;s<slices;s++){
     var t0=s/slices,t1=(s+1)/slices;
@@ -830,14 +828,16 @@ function drawZueira(){
       ctx.drawImage(cim,(cf%6)*463,Math.floor(cf/6)*215,463,215,-166,504,421,195);
     }
   }else if(ready){
-    // Tomeli carregando o Bird (mais ~20% menor); inclinacao segue a fisica.
+    // v36 Tomeli carregando o Bird no tamanho da versao normal: caixa
+    // 155,3x154,3 (margem transparente do crop) = conteudo 150x149,
+    // mesmo do frame final da entrada e do bw=150 normal, sem salto.
     // Boca: frames originais f8 fechada / f9-13 sorrisao alternando
     var grin=(Math.floor(frame/5)%2===0);
     var tilt=Z.over?0.45:(Z.started?Math.max(-0.28,Math.min(0.5,Z.vel*0.016)):Math.sin(frame/7)*0.035);
     ctx.save();
     ctx.translate(Z.x,Z.y);ctx.rotate(tilt);
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    ctx.drawImage(im,grin?292:0,1520,292,290,-96,-95,192,190);
+    ctx.drawImage(im,grin?292:0,1520,292,290,-77.7,-76.7,155.3,154.3);
     ctx.restore();ctx.imageSmoothingEnabled=false;
   }
   Z.popups.forEach(function(pp){
