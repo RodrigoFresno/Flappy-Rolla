@@ -48,7 +48,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-acti
 <script src="data-v23-8.js?v=23"></script>
 <script src="data-v23-9.js?v=23"></script>
 <script src="data-v23-10.js?v=23"></script>
-<script src="data-v37.js?v=37"></script>
+<script src="data-v38.js?v=38"></script>
 <script>
 (function(){
 "use strict";
@@ -631,7 +631,7 @@ function zueiraRecord(){
   try{return parseInt(localStorage.getItem('flappyrola-zueira-recorde')||'0',10)||0;}catch(e){return 0;}
 }
 function newZueira(){
-  Z={count:0,thrust:0,popups:[],shake:0,x:170,y:580,vel:0,started:false,over:false,intro:33,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,lastCurta:-1,cortaBag:[],falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760)]};
+  Z={count:0,thrust:0,popups:[],shake:0,x:170,y:580,vel:0,started:false,over:false,intro:33,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,lastCurta:-1,cortaBag:[],falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760),zueiraPipe(760+88)]} // v38 fila ja encostada;
   zueiraFala(40,'abertura Tomelirolla! Tomelirolla!'); // entrada dele
 }
 function zueiraFala(id,label){
@@ -703,8 +703,19 @@ function zueiraImpact(p){
     try{localStorage.setItem('flappyrola-zueira-recorde',String(Z.count));}catch(e){}
   }
   zueiraFalaNaCarcada();
-  // proximo cano ja vem vindo pela direita, rolando junto
-  Z.pipes.push(zueiraPipe(790));
+  // v38: nada de spawn longe (era o delay). A fila de canos normais ja
+  // vem encostada atras da pilha (ensureZueiraQueue), entao o proximo
+  // ja esta ali quando esse entorta.
+}
+function ensureZueiraQueue(){
+  // mantem 2 canos normais na fila, encostados um no outro (DX) atras
+  // da pilha, ate fora da tela a direita: nunca falta cano chegando.
+  var normals=Z.pipes.filter(function(q){return q.state==='normal';});
+  while(normals.length<2){
+    var lastX=normals.length?Math.max.apply(null,normals.map(function(q){return q.x;})):790-Z_SLOT_DX;
+    var np=zueiraPipe(lastX+Z_SLOT_DX);
+    Z.pipes.push(np);normals.push(np);
+  }
 }
 function stepZueira(){
   if(!Z)newZueira();
@@ -734,31 +745,44 @@ function stepZueira(){
     if(Z.y<190){Z.y=190;if(Z.vel<0)Z.vel=0;}
     if(Z.y>=Z_GROUND){zueiraLose();return;}
   }
+  // v38 coxada CONTINUA sem buraco (Rodrigo: quando o cano saia dava
+  // um espaco e parecia que ele nao estava coxando todo mundo; nao pode
+  // deixar de coxar, senao perde a graca). Causa: quem saia era o cano
+  // da FRENTE (slot0, o que ele coxa) e o proximo demorava deslizando
+  // (lerp) + o novo nascia longe (x=790). Solucao: o cano da frente
+  // NUNCA sai -- ele fica coxando sem parar. Quem sai e o ULTIMO da
+  // pilha (slot3, la na direita), afundando na terra e desvanecendo
+  // enquanto o novo, que ja estava encostado na fila (slot4), entorta
+  // e desliza pro slot3. A fila de normais vem encostada (slot4, slot5)
+  // rolando junto, entao nao ha delay nem instante sem cano pra coxar
+  // e nao acumula sprite: pilha 4 + fila 2, o que afunda some.
+  ensureZueiraQueue();
   var train=Z.pipes.filter(function(q){return q.state==='bent';});
+  var normals=Z.pipes.filter(function(q){return q.state==='normal';})
+    .sort(function(a,b){return a.x-b.x;});
   Z.pipes.forEach(function(q){
     if(q.state==='bent'){
       var idx=train.indexOf(q);
       var tx=zueiraSlotX(idx)+Z.groupX;
       q.x+=(tx-q.x)*0.22; // soma juntinho na pilha, na frente dele
     }else if(q.state==='leaving'){
-      q.x-=ZUEIRA_SPEED+3;q.alpha-=0.035; // sai rolando junto
-    }else{ // normal: vem da direita rolando com o scroll
-      var slot=zueiraSlotX(Math.min(train.length,Z_MAXTRAIN-1))+Z.groupX;
-      q.x-=ZUEIRA_SPEED;
-      if(q.x<=slot){
-        q.x=slot; // encostou na pilha
-        // carcada so quando o Bird esta na altura da bundinha dele;
-        // senao o cano espera encostado ate ele voar ate la (ou cair e perder)
-        if(Z.started&&Math.abs(zueiraBirdY()-zueiraButtY(q))<=70){
-          if(train.length>=Z_MAXTRAIN){
-            var old=train[0];old.state='leaving';
-          }
-          zueiraImpact(q);
+      q.sink=(q.sink||0)+9;q.alpha-=0.07; // afunda na terra sumindo, sem abrir espaco na frente
+    }else{ // normal: fila encostada atras da pilha, rolando junto
+      var qi=normals.indexOf(q);
+      var slot=zueiraSlotX(train.length+qi)+Z.groupX;
+      if(q.x>slot)q.x=Math.max(slot,q.x-ZUEIRA_SPEED);
+      else q.x=slot; // encostado na pilha/fila, esperando a altura
+      // carcada so do primeiro da fila, quando o Bird esta na altura
+      // da bundinha; senao espera encostado (ele continua coxando o da frente)
+      if(qi===0&&Z.started&&q.x<=slot+1&&Math.abs(zueiraBirdY()-zueiraButtY(q))<=70){
+        if(train.length>=Z_MAXTRAIN){
+          var old=train[train.length-1];old.state='leaving';old.sink=0; // sai o ultimo, nunca o da frente
         }
+        zueiraImpact(q);
       }
     }
   });
-  Z.pipes=Z.pipes.filter(function(q){return q.x>-220&&q.alpha>0;});
+  Z.pipes=Z.pipes.filter(function(q){return q.alpha>0;});
   // Tomeli fixo a esquerda carregando o Bird GRUDADO na bundinha do cano
   // mais perto (Bird direita 245 = esquerda visivel do cano 245, zero
   // folga); o vai-e-vem da carcada empurra pra dentro, nunca abre espaco
@@ -819,7 +843,7 @@ function drawZueiraPipe(im,p){
   // transparente do crop normal medida = 36px).
   var dw=bent?113:124;
   var butt=zueiraButtY(p);
-  var y0=bent?butt-320*0.27:p.top;
+  var y0=(bent?butt-320*0.27:p.top)+(p.sink||0); // v38 ultimo da pilha afunda na terra ao sair
   var dh=985-y0;
   var x0=bent?p.x-46:p.x-46-36*dw/314;
   var headDst=760*0.27; // destino da cabeca/bundinha no entortado
