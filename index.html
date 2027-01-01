@@ -170,6 +170,9 @@ function img(name,src){var im=new Image();im.src=IMGDATA[src]||src;IMG[name]=im;
 for(var pi=1;pi<=6;pi++)img('photo'+pi,'photo'+pi+'.jpg');
 for(var ai=1;ai<=9;ai++)img('ach'+ai,'achive'+ai+'.jpg');
 img('bird_home_anim',IMGDATA['bird-home-anim.webp']);img('rolbird',IMGDATA['rolinhas-passarinho-hd.webp']);img('rolpiro',IMGDATA['rolinhas-piroquinha-hd.webp']);img('chukchuta',IMGDATA['chukchuta.webp']);img('pastorjump',IMGDATA['pastor-pulo.webp']);img('btnpower',IMGDATA['btn-power.png']);img('zueira',IMGDATA['zueira-sprites.webp']);img('btntomeli','btn-tomeli.png');img('btntomeli_down','btn-tomeli_down.png');img('achsecret',IMGDATA['achsecret.jpg']);
+// v34 digitos sprite do placar: fonte original do pointsTxt do SWF
+// (fontId 70 = 04b_25), folha 0-9 celulas 56x80.
+img('scoredigits','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAjAAAABQCAYAAAAHmk8cAAAFb0lEQVR42u3dQW/TSBQA4OelUtxTvLfc+HE9oWVP5VAJVqhakDiwEjf+HkdySuBCLKhmD4tWSShtQ+LYz/m+m9M2+M2bmTw88TgCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgK9Wuf1BK+RAR0w7P6XFVVZ/7apBSymLPt5hVVdUmPv9B5098+/W/vvv3APLX6/g9wvwpf7nz1/fnX6r4zn7hb6YR0QypqDqwJnLr+/wr8Q06vsb46tU0eRvI37g//1LF91sAACSjgAEA0jkb2gk1TfM8ItbXMF9HxCpLg9Z1/TIibtZeuo6Ib6fSobLnL3t8Xfe/sfdv8YnP/JInvrMBxngeua8MnW8NoFOTPX/Z4+u6/429f4tPfOaXJPFZQgIA0lHAAADp/HBLUynlyz1/U3d5Qm3b3pRSytpL3+p6459sOr7Pv3R5/lVVnXfZfvue/9DzJ757Bmddv2vbdv0S+lWsfQeg6/cfev6OEF+v86f85c7fEeaXUcV3NrQBNplMHj3gHAcr+/mLX37Z7zNUE8jfgOeXUcVnCQkASEcBAwCkk+7yd13Xr2LzNrkXkWsfgzdbx1en1OFGkL+Tjg8wvwwlvozr92fR//MiTqpolD/xAeaXocVnCQkASEcBAwCkc/DljFvuw99QSrkccoNUVbV9+ert+sFisXjaNM0k6/nvq+/8jT0+9ptfxGf8DTl/4jssV2AAgHQUMACAAgYAoGvHuKV3+1kU2dYAn60fNE1zERGTrOd/AJfiY0B2etaN+Iy/nvMnvgNyBQYASEcBAwAoYAAAunamCU5LKeVDREzFR0bz+fxJKWX9pYumaXZ5i8dVVX0WX2/j82Pk+g7hsfMnPgUMd5hGRCM+UiZ3Ot3+8Nv1w7ASX+/js9Y/xXcIlpAAgHQUMABAOpaQgJPRNM3ziGjXXnodESvxgQIGYMjOY9xXnsceH/xPRwcAFDAAAF2zhDQypZQv9/xKp7cwzmaz98vlsv3Zz9u2vZGl7nz69OnPsrlRwx91XWuY777vY3FX+zRVVbXi++X552PcvQ/TXp3R/LK3jfav6/rNdv+55VZpBQz9dNBjW61WNyaR/kwmk0fG+Om2zwDim3Q5B5lf9nNL8XqzVYCmiscSEgCQjgIGAEjH5WW6dh0Rd30v55smYijqun4Vm5fVX4ypj44wPvPLfq62ji8i0eMPFDB07atJhGT/qavEZ345ERttl+3Bk5aQAIB0FDAAQDqWkNhQ1/W7zLcpVlX1+9ZLf8d/26s/SCnlsufz3768/3b9YLFYPG2aZpI4P3fGt6++89f1+Mse3wP6xz/yZ/58KFdgAIB0FDAAgAIGAKBrvgPDfa4i922Kf+34+0Nbo362ftA0Tap9GnaN7wAuRz7+Rv0dmCP0D/kb0fzpCgwAkI4CBgBQwAAAdO3g34GZz+dPth7JfZFte+JTdoT8zW55pPuDlVIWJ56ix7G2FXzTNM9jh30alsvl0z5PXv7Mn/I3XKWUDxExPdkCZjqdbn/BcKJb55Egfyc9m1dV9XnrpTZyXUn1aWz+lL8Bh5BpjFpCAgDSUcAAAOnYB4ajquv6ZUSsPyvkOnLvM9O31zv+/qUmAxQwsLvzrQKG/aw0AXCKLCEBAAoYAICu3baEVG8c1PWb9eP5fP7kllvFDmY2m71fLpc/3SekbVvLD/RG/5S/e5g/c5O/ROPvhwLmlk3GNt5wa5Oeg1utVjcGGUOlf8rfXcyfuclfrvFnCQkASEcBAwCk85DbqK+2ji/iuNsjX0fElzt+bg8R+qR/yp/5c7zkb8DxPaSA2XiDHh5M9dUgY8D0T/kzf46X/A04vn8B7oDC1qQIkawAAAAASUVORK5CYII=');
 function drawImg(im,x,y,w,h){if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x,y,w,h);}
 // v18 intro HD literal: os logos da intro e as fotos/thumbs JPEG NAO sao
 // pixel art - no SWF original sao bitmaps com smoothed=true (F2F shape
@@ -759,6 +762,20 @@ function drawGameOverBox(score,best,newBest,medalImg,restartId,menuId){
   imgButton(restartId,578,110,757-gy,200,38,{hitX:100,hitY:740-gy,hitW:220,hitH:76});
   imgButton(menuId,582,355,754-gy,150,47,{hitX:330,hitY:740-gy,hitW:200,hitH:76});
 }
+// v34 placar com sprite de numeros do jogo (04b_25 original), igualzinho
+// no jogo normal e no modo zueira -- nada de fonte desenhada.
+function drawScoreSprite(value,cx,cy){
+  var im=IMG.scoredigits,str=String(value);
+  if(!im||!im.complete||!im.naturalWidth){text(str,cx,cy,84,'#fff');return;}
+  var dw=46,dh=66,sp=4,total=0,widths=[];
+  for(var i=0;i<str.length;i++){var w=str[i]==='1'?32:dw;widths.push(w);total+=w+(i?sp:0);}
+  var x=cx-total/2;
+  for(var j=0;j<str.length;j++){
+    var dig=str.charCodeAt(j)-48;
+    if(dig>=0&&dig<=9)ctx.drawImage(im,dig*56,0,56,80,x-(46.2-widths[j])/2,cy-dh/2,46.2,dh);
+    x+=widths[j]+sp;
+  }
+}
 function drawZueiraPipe(im,p){
   // distorcao tremida medida no video: fatias horizontais deslocadas em
   // senoide 2Hz, amplitude maior no topo (~4px no palco), entortado treme
@@ -831,7 +848,7 @@ function drawZueira(){
     text('+1',pp.x,pp.y,56,'#ffd400');ctx.restore();
   });
   ctx.restore();
-  text(String(Z.count),320,80-UI_UP,84,'#fff'); // v33 placar igual ao normal, mais pro meio
+  drawScoreSprite(Z.count,320,80-UI_UP); // v34 sprite de numeros do jogo, so a pontuacao
   if(Z.over){
     // mesma caixa de quando perde do jogo normal, nao uma inventada:
     // SCORE = canos coxados, BEST = recorde do modo, medalha do Tomeli
@@ -839,27 +856,15 @@ function drawZueira(){
     var zNewBest=Z.count>Z.recordPrev;
     drawGameOverBox(Z.count,Math.max(Z.count,Z.recordPrev),zNewBest,
       zNewBest?'medal_tomeli':'medal0','zueiraRestart','zueiraMenu');
-  }else if(Z.intro>0){
-    text('Tomelirolla!',320,186,32,'#111');
-  }else if(!Z.started){
+  }else if(!Z.started&&Z.intro<=0){
     text('toque pra voar!',320,186,32,'#111');
   }
   // perdeu: so a caixa igual a do jogo normal (resetar/menu), sem o voltar
-  // por cima. Jogando: v33 ordem do Rodrigo -- voltar la em cima e so o
-  // simbolo (sem texto/botao grande), seta pixel no canto superior.
+  // por cima. Jogando: v34 ordem do Rodrigo -- voltar parecido com a arte
+  // dali: seta laranja original do jogo (btn717, a de prev/next da
+  // selecao), la em cima, sem circulo branco inventado.
   if(!Z.over){
-    var bx=18,by=90-OFF_Y; // topo fisico, abaixo da barra de status
-    ctx.save();ctx.fillStyle='#fff';ctx.strokeStyle='#111';ctx.lineWidth=5;
-    ctx.beginPath();ctx.arc(bx+32,by+32,30,0,Math.PI*2);ctx.fill();ctx.stroke();
-    // simbolo de voltar: << pixel (dois chevrons), sem texto
-    ctx.strokeStyle='#111';ctx.lineWidth=9;ctx.lineCap='square';ctx.lineJoin='miter';
-    ctx.beginPath();
-    ctx.moveTo(bx+36,by+18);ctx.lineTo(bx+20,by+32);ctx.lineTo(bx+36,by+46);
-    ctx.moveTo(bx+52,by+18);ctx.lineTo(bx+36,by+32);ctx.lineTo(bx+52,by+46);
-    ctx.stroke();
-    ctx.restore();
-    buttons.push({x:bx-6,y:by-6,w:76,h:76,id:'voltar',
-      fx:{kind:'generic',x:bx,y:by,w:64,h:64,label:'<<',size:36,downColor:'#111'}});
+    imgButton('voltar',717,16,84-OFF_Y,58,72,{hitX:4,hitY:72-OFF_Y,hitW:96,hitH:96});
   }
 }
 
@@ -1225,7 +1230,7 @@ function draw(){
     });
     if(G.flash>0){ctx.fillStyle='rgba(255,255,255,'+(G.flash/4)+')';ctx.fillRect(0,-OFF_Y,W,VIEW_H);}
     // HUD
-    text(String(G.score),320,80-UI_UP,84,'#fff'); // v33 idem
+    drawScoreSprite(G.score,320,80-UI_UP); // v34 mesmo sprite do zueira
     if(G.started&&!G.over){
       // Tela estendida: som/pausa sobem para perto do topo (abaixo da barra
       // de status); sem extensao, posicao original. Toque acompanha o desenho.
