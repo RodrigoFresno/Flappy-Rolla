@@ -828,9 +828,31 @@ function drawZueira(){
   if(Z.intro>0){
     var cim=IMG.cut0;
     if(cim&&cim.complete&&cim.naturalWidth){
+      // v34 entrada LINEAR: crossfade entre frames consecutivos a cada
+      // tick (sem o tranco de segurar 2 ticks), segura coxando em
+      // ping-pong 23..32..23 (sem salto de loop) e crossfade final pro
+      // sprite de gameplay, mesma posicao/escala -- sem pulo no fim.
       var e=90-Z.intro;
-      var cf=e<66?Math.floor(e/2):23+(Math.floor((e-66)/3)%10);
-      ctx.drawImage(cim,(cf%6)*463,Math.floor(cf/6)*215,463,215,-264,482,519,241);
+      var pos;
+      if(e<66)pos=e/2; // 0..33 linear
+      else{var hp=(e-66)/2;pos=23+(hp<=9?hp:18-hp);} // ping-pong suave
+      var cf=Math.min(32,Math.floor(pos)),frac=Math.min(1,pos-cf);
+      var drawCut=function(f,alpha){
+        if(alpha<=0)return;
+        ctx.save();ctx.globalAlpha=alpha;
+        ctx.drawImage(cim,(f%6)*463,Math.floor(f/6)*215,463,215,-264,482,519,241);
+        ctx.restore();
+      };
+      var fadeOut=e>=80?Math.max(0,1-(e-80)/10):1;
+      drawCut(cf,fadeOut);
+      if(frac>0&&cf<32)drawCut(cf+1,frac*fadeOut);
+      if(e>=80&&ready){ // sprite de gameplay entra por cima, sem corte
+        ctx.save();ctx.globalAlpha=(e-80)/10;
+        ctx.translate(Z.x,Z.y);
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+        ctx.drawImage(im,292,1520,292,290,-96,-95,192,190);
+        ctx.restore();ctx.imageSmoothingEnabled=false;
+      }
     }
   }else if(ready){
     // Tomeli carregando o Bird (mais ~20% menor); inclinacao segue a fisica.
