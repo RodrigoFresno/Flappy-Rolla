@@ -245,7 +245,7 @@ function startBGM(){
   bgmGain.gain.value=bgmOn?(screen==='game'?0.3:0.6):0;
 }
 function setBGMVol(v){if(bgmGain)bgmGain.gain.value=bgmOn?v:0;}
-function tocaSom(n,out,vol,limitar){
+function tocaSom(n,out,vol,limitar,trim){
   if(!fxOn||!AC||!buffers[FX[n]])return 0;
   var src=AC.createBufferSource();src.buffer=buffers[FX[n]];
   var g=AC.createGain();g.gain.value=(vol!=null?vol:(n===4?0.6:1));src.connect(g);
@@ -258,6 +258,7 @@ function tocaSom(n,out,vol,limitar){
   if(out){out.src=src;out.gain=g;}
   falando=true;var tk=++falaToken;
   src.onended=function(){if(tk===falaToken)falando=false;};
+  if(trim){src.start(0,trim[0],trim[1]);return trim[1];}
   src.start();
   return buffers[FX[n]].duration;
 }
@@ -605,7 +606,7 @@ function drawPressedFx(){
 // abertura Tomelirolla, 1a/2a originais, curta sorteada a cada 3 canos
 // sem repetir, longas nos marcos, recorde com 'Bater recorde...',
 // fechamento ao sair. Fila: uma de cada vez, sem sobrepor.
-var ZUEIRA_CORTAS=[43,45,47,44,29,49,50]; // rola nele / rola! / rola no caninho / rola no vietnamita / risadas
+var ZUEIRA_CORTAS=[47,43,45,47,17,43,45,44,29]; // v39: peso nas falas do cano (47 rola no caninho, 17 caninho pelado) // rola nele / rola! / rola no caninho / rola no vietnamita / risadas
 // v37 volume das falas SO no zueira: os originais usados aqui sao os
 // quietos (LUFS medidos: 15:-29,3 16:-30,9 17:-25,4 18:-25,7 29:-21,5;
 // cortes 40-46,48-50 ~-16,5, 47:-19,8; referencia clara 14:-14,0).
@@ -613,8 +614,9 @@ var ZUEIRA_CORTAS=[43,45,47,44,29,49,50]; // rola nele / rola! / rola no caninho
 // e outros personagens intactos (mesmos ids fora daqui tocam no volume de sempre).
 // Ganhos calibrados medindo o render com o compressor (makeup dele
 // incluido) em OfflineAudioContext: saida ~-14,5 LUFS, pico < 0 dB.
-var ZUEIRA_GAIN={14:0.69,15:4.63,16:5.37,17:3.48,18:3.75,29:1.71,
- 40:0.96,41:1.03,42:1.02,43:0.99,44:1.00,45:1.09,46:0.98,47:1.64,48:1.01,49:0.92,50:0.96};
+// v39 puff/voz: +2,5dB (x1,33) sobre a v37 (~-14,5 -> ~-12 LUFS), limiter segura o pico.
+var ZUEIRA_GAIN={14:0.92,15:6.16,16:7.14,17:4.63,18:4.99,29:2.27,
+ 40:1.28,41:1.37,42:1.36,43:1.32,44:1.33,45:1.45,46:1.31,47:2.18,48:1.34,49:1.22,50:1.28};
 function proximaCurtaZueira(){ // saco embaralhado: passa por todas antes de repetir, nunca seguida
   if(!Z.cortaBag||!Z.cortaBag.length){
     var bag=ZUEIRA_CORTAS.slice();
@@ -631,7 +633,7 @@ function zueiraRecord(){
   try{return parseInt(localStorage.getItem('flappyrola-zueira-recorde')||'0',10)||0;}catch(e){return 0;}
 }
 function newZueira(){
-  Z={count:0,thrust:0,popups:[],shake:0,x:170,y:580,vel:0,started:false,over:false,intro:33,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,lastCurta:-1,cortaBag:[],falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760),zueiraPipe(760+88)]} // v38 fila ja encostada;
+  Z={count:0,thrust:0,popups:[],shake:0,x:170,y:580,vel:0,started:false,over:false,intro:33,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,lastCurta:-1,cortaBag:[],falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760),zueiraPipe(760+88)],puffAlt:1} // v39 puff: alterna 2o/3o
   zueiraFala(40,'abertura Tomelirolla! Tomelirolla!'); // entrada dele
 }
 function zueiraFala(id,label){
@@ -646,8 +648,8 @@ function stepZueiraFalas(){
   if(!fxOn){Z.falaQueue.length=0;return;}
   if(!AC||!buffers[FX[Z.falaQueue[0].id]])return; // espera decodificar
   var f=Z.falaQueue.shift();
-  var dur=tocaSom(f.id,null,ZUEIRA_GAIN[f.id]!=null?ZUEIRA_GAIN[f.id]:0.95,true); // v37 normalizado + limiter
-  if(dur){Z.falaUntil=now+dur*1000+220;Z.lastFala=f.id;
+  var buf=buffers[FX[f.id]];var dur=tocaSom(f.id,null,ZUEIRA_GAIN[f.id]!=null?ZUEIRA_GAIN[f.id]:1.26,true,[0.03,Math.max(0.1,buf.duration-0.09)]); // v39 corte justo: sem padding/rabo
+  if(dur){Z.falaUntil=now+dur*1000+90;Z.lastFala=f.id;
     Z.falaLog.push({count:f.atCount,id:f.id,label:f.label});}
 }
 function zueiraFalaDoMarco(c){
@@ -668,9 +670,7 @@ function zueiraFalaNaCarcada(){
   if(c===2){zueiraFala(17,'E rola no caninho pelado!');return;}
   var longa=zueiraFalaDoMarco(c);
   if(longa){zueiraFala(longa,'marco '+c);return;}
-  if(c%2===1){ // v37 falas do cano picotadas alternando: curta a cada 2 canos (antes 3), saco embaralhado sem repetir seguida
-    zueiraFala(proximaCurtaZueira(),'curta');
-  }
+  zueiraFala(proximaCurtaZueira(),'curta'); // v39: falando do cano a cada carcada
 }
 var ZUEIRA_SPEED=7; // scroll do fundo/chao, fluido igual ao jogo normal
 var Z_SLOT0=291,Z_SLOT_DX=88,Z_MAXTRAIN=4; // v37 pilha na frente (DX 81->88 p/ cano maior): esquerda visivel do cano 245 = direita do Bird, folga zero
@@ -763,10 +763,10 @@ function stepZueira(){
   Z.pipes.forEach(function(q){
     if(q.state==='bent'){
       var idx=train.indexOf(q);
-      var tx=zueiraSlotX(idx)+Z.groupX;
-      q.x+=(tx-q.x)*0.22; // soma juntinho na pilha, na frente dele
+      if(idx===0){q.x=zueiraSlotX(0);} // v39: so o coxado estatico ali com ele, sem balanco
+      else{var tx=zueiraSlotX(idx)+Z.groupX;q.x+=(tx-q.x)*0.22;}
     }else if(q.state==='leaving'){
-      q.sink=(q.sink||0)+9;q.alpha-=0.07; // afunda na terra sumindo, sem abrir espaco na frente
+      q.sink=(q.sink||0)+9;q.alpha-=0.07; // some com puff (spawn no impacto), sem abrir espaco na frente
     }else{ // normal: fila encostada atras da pilha, rolando junto
       var qi=normals.indexOf(q);
       var slot=zueiraSlotX(train.length+qi)+Z.groupX;
@@ -776,7 +776,10 @@ function stepZueira(){
       // da bundinha; senao espera encostado (ele continua coxando o da frente)
       if(qi===0&&Z.started&&q.x<=slot+1&&Math.abs(zueiraBirdY()-zueiraButtY(q))<=70){
         if(train.length>=Z_MAXTRAIN){
-          var old=train[train.length-1];old.state='leaving';old.sink=0; // sai o ultimo, nunca o da frente
+          // v39: intercala 2o/3o cano sumindo com puff; frente nunca sai
+          var vi=Math.min(Z.puffAlt,train.length-1);Z.puffAlt=(Z.puffAlt===1?2:1);
+          var old=train[vi];old.state='leaving';old.sink=0;
+          spawnPuff(old.x,zueiraButtY(old));spawnPuff(old.x,760);
         }
         zueiraImpact(q);
       }
@@ -786,8 +789,8 @@ function stepZueira(){
   // Tomeli fixo a esquerda carregando o Bird GRUDADO na bundinha do cano
   // mais perto (Bird direita 245 = esquerda visivel do cano 245, zero
   // folga); o vai-e-vem da carcada empurra pra dentro, nunca abre espaco
-  var th=Z.thrust>0?Math.sin((14-Z.thrust)/14*Math.PI)*12:Math.max(0,Math.sin(frame/6))*4;
-  Z.x=170+Math.max(0,Z.groupX)+th; // recuo do grupo nunca abre espaco: so o cano vem pra cima dele
+  var th=Z.thrust>0?Math.sin((14-Z.thrust)/14*Math.PI)*20:Math.max(0,Math.sin(frame/6))*6; // v39 entra um pouquinho mais
+  Z.x=176+th; // v39 base +6 pra dentro da bundinha // recuo do grupo nunca abre espaco: so o cano vem pra cima dele
 }
 // Caixa de quando perde: UMA so, a do jogo normal, usada igualzinha no
 // jogo normal e no modo zueira (mesmo painel, medalha, SCORE/BEST, NEW!
@@ -822,7 +825,7 @@ function drawScoreSprite(value,cx,cy){
     x+=widths[j]+sp;
   }
 }
-function drawZueiraPipe(im,p){
+function drawZueiraPipe(im,p,isFront){
   // distorcao tremida medida no video: fatias horizontais deslocadas em
   // senoide 2Hz, amplitude maior no topo (~4px no palco), entortado treme
   // mais que o normal
@@ -857,8 +860,11 @@ function drawZueiraPipe(im,p){
     var d0=dh*s2/slices,d1=dh*(s2+1)/slices;
     var sy0=srcY(d0),sy1=srcY(d1);
     var wob=Math.sin(frame*0.42+p.sway+(d0/dh)*2.2)*amp*(1-(d0/dh)*0.75);
+    // v39 bundinha do primeiro amassando: squash horizontal perto da bundinha no ritmo da coxada
+    var sq=0;
+    if(isFront&&bent){var ph=Z.thrust>0?Math.sin((14-Z.thrust)/14*Math.PI):0.35+0.3*Math.sin(frame/6);var bd=Math.abs((y0+d0)-butt);sq=Math.max(0,1-bd/130)*14*Math.max(0,ph);}
     ctx.drawImage(im,sx,sy0,sw,(sy1-sy0)+2,
-      x0+wob,y0+d0,dw,(d1-d0)+2);
+      x0+wob+sq,y0+d0,dw-sq,(d1-d0)+2);
   }
 }
 function drawZueira(){
@@ -873,7 +879,7 @@ function drawZueira(){
     if(!ready)return;
     ctx.save();ctx.globalAlpha=p.alpha;
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    drawZueiraPipe(im,p);
+    drawZueiraPipe(im,p,Z.pipes.filter(function(q){return q.state==='bent';}).sort(function(a,b){return a.x-b.x;})[0]===p);
     ctx.restore();ctx.imageSmoothingEnabled=false;
   });
   // v35 TESTE (Rodrigo): entrada do zueira igual a do jogo normal --
@@ -905,7 +911,7 @@ function drawZueira(){
     text('+1',pp.x,pp.y,56,'#ffd400');ctx.restore();
   });
   ctx.restore();
-  drawScoreSprite(Z.count,320,80-UI_UP); // v34 sprite de numeros do jogo, so a pontuacao
+  drawScoreSprite(Z.count,320,80-UI_UP);
   if(Z.over){
     // mesma caixa de quando perde do jogo normal, nao uma inventada:
     // SCORE = canos coxados, BEST = recorde do modo, medalha do Tomeli

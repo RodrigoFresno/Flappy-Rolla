@@ -1,4 +1,4 @@
-const CACHE='flappy-rola-v38';
+const CACHE='flappy-rola-v39';
 const ICONS=["icon.png","apple-touch-icon.png","data-v38.js?v=38"]; // v37 logos HD precacheados
 self.addEventListener('install',e=>{
   // Pre-cache sem HTTP cache: nao guardar um index velho ja na instalacao.
