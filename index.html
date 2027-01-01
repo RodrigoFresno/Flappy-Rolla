@@ -48,6 +48,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-acti
 <script src="data-v23-8.js?v=23"></script>
 <script src="data-v23-9.js?v=23"></script>
 <script src="data-v23-10.js?v=23"></script>
+<script src="data-v37.js?v=37"></script>
 <script>
 (function(){
 "use strict";
@@ -244,10 +245,16 @@ function startBGM(){
   bgmGain.gain.value=bgmOn?(screen==='game'?0.3:0.6):0;
 }
 function setBGMVol(v){if(bgmGain)bgmGain.gain.value=bgmOn?v:0;}
-function tocaSom(n,out,vol){
+function tocaSom(n,out,vol,limitar){
   if(!fxOn||!AC||!buffers[FX[n]])return 0;
   var src=AC.createBufferSource();src.buffer=buffers[FX[n]];
-  var g=AC.createGain();g.gain.value=(vol!=null?vol:(n===4?0.6:1));src.connect(g);g.connect(AC.destination);
+  var g=AC.createGain();g.gain.value=(vol!=null?vol:(n===4?0.6:1));src.connect(g);
+  if(limitar){ // v37 falas do zueira normalizadas: compressor segura o pico, sem clipar
+    var comp=AC.createDynamicsCompressor();
+    comp.threshold.value=-7;comp.knee.value=6;comp.ratio.value=14;
+    comp.attack.value=0.003;comp.release.value=0.22;
+    g.connect(comp);comp.connect(AC.destination);
+  }else g.connect(AC.destination);
   if(out){out.src=src;out.gain=g;}
   falando=true;var tk=++falaToken;
   src.onended=function(){if(tk===falaToken)falando=false;};
@@ -599,6 +606,24 @@ function drawPressedFx(){
 // sem repetir, longas nos marcos, recorde com 'Bater recorde...',
 // fechamento ao sair. Fila: uma de cada vez, sem sobrepor.
 var ZUEIRA_CORTAS=[43,45,47,44,29,49,50]; // rola nele / rola! / rola no caninho / rola no vietnamita / risadas
+// v37 volume das falas SO no zueira: os originais usados aqui sao os
+// quietos (LUFS medidos: 15:-29,3 16:-30,9 17:-25,4 18:-25,7 29:-21,5;
+// cortes 40-46,48-50 ~-16,5, 47:-19,8; referencia clara 14:-14,0).
+// Ganho por id mirando ~-14,5 LUFS com limiter no tocaSom; jogo normal
+// e outros personagens intactos (mesmos ids fora daqui tocam no volume de sempre).
+// Ganhos calibrados medindo o render com o compressor (makeup dele
+// incluido) em OfflineAudioContext: saida ~-14,5 LUFS, pico < 0 dB.
+var ZUEIRA_GAIN={14:0.69,15:4.63,16:5.37,17:3.48,18:3.75,29:1.71,
+ 40:0.96,41:1.03,42:1.02,43:0.99,44:1.00,45:1.09,46:0.98,47:1.64,48:1.01,49:0.92,50:0.96};
+function proximaCurtaZueira(){ // saco embaralhado: passa por todas antes de repetir, nunca seguida
+  if(!Z.cortaBag||!Z.cortaBag.length){
+    var bag=ZUEIRA_CORTAS.slice();
+    for(var i=bag.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=bag[i];bag[i]=bag[j];bag[j]=t;}
+    if(bag[0]===Z.lastCurta&&bag.length>1){var u=bag[0];bag[0]=bag[1];bag[1]=u;}
+    Z.cortaBag=bag;
+  }
+  var id=Z.cortaBag.shift();Z.lastCurta=id;return id;
+}
 var ZUEIRA_LONGAS={10:41,25:42,50:15,75:48,100:14}; // marco -> fala longa
 var ZUEIRA_LONGAS_CICLO=[41,42,15,48,14]; // a cada 50 depois dos 100
 var Z=null;
@@ -606,7 +631,7 @@ function zueiraRecord(){
   try{return parseInt(localStorage.getItem('flappyrola-zueira-recorde')||'0',10)||0;}catch(e){return 0;}
 }
 function newZueira(){
-  Z={count:0,thrust:0,popups:[],shake:0,x:170,y:580,vel:0,started:false,over:false,intro:33,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760)]};
+  Z={count:0,thrust:0,popups:[],shake:0,x:170,y:580,vel:0,started:false,over:false,intro:33,cutSound:false,groupX:0,falaQueue:[],falaUntil:0,lastFala:-1,lastCurta:-1,cortaBag:[],falaLog:[],recordPrev:zueiraRecord(),recordHit:false,pipes:[zueiraPipe(760)]};
   zueiraFala(40,'abertura Tomelirolla! Tomelirolla!'); // entrada dele
 }
 function zueiraFala(id,label){
@@ -621,7 +646,7 @@ function stepZueiraFalas(){
   if(!fxOn){Z.falaQueue.length=0;return;}
   if(!AC||!buffers[FX[Z.falaQueue[0].id]])return; // espera decodificar
   var f=Z.falaQueue.shift();
-  var dur=tocaSom(f.id,null,0.95);
+  var dur=tocaSom(f.id,null,ZUEIRA_GAIN[f.id]!=null?ZUEIRA_GAIN[f.id]:0.95,true); // v37 normalizado + limiter
   if(dur){Z.falaUntil=now+dur*1000+220;Z.lastFala=f.id;
     Z.falaLog.push({count:f.atCount,id:f.id,label:f.label});}
 }
@@ -643,17 +668,16 @@ function zueiraFalaNaCarcada(){
   if(c===2){zueiraFala(17,'E rola no caninho pelado!');return;}
   var longa=zueiraFalaDoMarco(c);
   if(longa){zueiraFala(longa,'marco '+c);return;}
-  if(c%3===1){ // curta sorteada a cada 3 canos, sem repetir a anterior
-    var pool=ZUEIRA_CORTAS.filter(function(id){return id!==Z.lastFala;});
-    zueiraFala(pool[Math.floor(Math.random()*pool.length)],'curta');
+  if(c%2===1){ // v37 falas do cano picotadas alternando: curta a cada 2 canos (antes 3), saco embaralhado sem repetir seguida
+    zueiraFala(proximaCurtaZueira(),'curta');
   }
 }
 var ZUEIRA_SPEED=7; // scroll do fundo/chao, fluido igual ao jogo normal
-var Z_SLOT0=291,Z_SLOT_DX=81,Z_MAXTRAIN=4; // v36 pilha na frente: esquerda visivel do cano 245 = direita do Bird, folga zero
+var Z_SLOT0=291,Z_SLOT_DX=88,Z_MAXTRAIN=4; // v37 pilha na frente (DX 81->88 p/ cano maior): esquerda visivel do cano 245 = direita do Bird, folga zero
 var Z_GRAV=4,Z_IMPULSE=-28,Z_VMAX=20; // fisica do Tomeli no jogo normal
 var Z_GROUND=726; // v36 centro com sprite normal (metade 74): base encosta no chao em 800, caiu PERDEU
 function zueiraPipe(x){
-  return {x:x,top:500+Math.floor(Math.random()*3)*16,state:'normal',alpha:1,sway:Math.random()*6.28};
+  return {x:x,top:472+Math.floor(Math.random()*3)*16,state:'normal',alpha:1,sway:Math.random()*6.28}; // v37 cano um pouco mais alto (top 500->472): bundinha sobe ~20, ele voa um pouquinho mais alto
 }
 function zueiraButtY(p){return Math.round(p.top+(985-p.top)*0.28);} // bundinha do cano
 function zueiraSlotX(i){return Z_SLOT0+i*Z_SLOT_DX;}
@@ -778,27 +802,39 @@ function drawZueiraPipe(im,p){
   // distorcao tremida medida no video: fatias horizontais deslocadas em
   // senoide 2Hz, amplitude maior no topo (~4px no palco), entortado treme
   // mais que o normal
-  var ph=985-p.top;
   var bent=p.state!=='normal'; // entortado continua entortado ao sair do trem
   var sx=bent?314:0,sw=bent?402:314;
-  // v36 cano do tamanho normal do jogo: cano normal desenha caixa 110
-  // com conteudo visivel 104 (139/147). O crop do zueira (314) tem 31px
-  // de margem transparente a esquerda, entao caixa 115,4 = visivel 104
-  // exato. Entortado caixa/visivel 108 = +3,9%, so o efeito aprovado.
-  // Proporcao inteira: escala vertical acompanha a horizontal; centro
-  // da bundinha (linha 320) ancorado no zueiraButtY; esquerda VISIVEL
-  // fixa em p.x-46 (slot0 291 -> 245 = direita do Bird, folga zero).
-  var dw=bent?108:115.4;
-  var vs=bent?(700/1520)*(108/141):dw/314; // escala vertical proporcional
-  var y0=bent?zueiraButtY(p)-320*vs:p.top;
-  var dh=985-y0,shB=dh/vs;
-  var x0=bent?p.x-46:p.x-46-31*dw/314;
-  var slices=14,amp=bent?2.2:1.0; // so a animacaozinha tremida, leve
-  for(var s=0;s<slices;s++){
-    var t0=s/slices,t1=(s+1)/slices;
-    var wob=Math.sin(frame*0.42+p.sway+t0*2.2)*amp*(1-t0*0.75);
-    ctx.drawImage(im,sx,shB*t0,sw,shB*(t1-t0)+2,
-      x0+wob,y0+dh*t0,dw,dh*(t1-t0)+2);
+  // v37 (Rodrigo: coxando os canos ficavam muito grandes; normal pode
+  // crescer um pouquinho): medido no sprite (conteudo normal 278/314,
+  // entortado 402/402; bundinha normal ~235px de altura, entortada
+  // ~362px = sprite em zoom). Normal caixa 115,4->124 = visivel
+  // 102->110 (+7,5%). Entortado caixa/visivel 108->113 = so +2,9% sobre
+  // o normal novo, e a escala vertical da cabeca/bundinha cai de 0,353
+  // p/ 0,27 (perto da horizontal 113/402=0,281, sem o esticamento
+  // vertical da v36): bundinha desenhada ~98px contra ~93 do normal,
+  // olhos/dentes proporcionais, expressao mantida. Abaixo da bundinha
+  // (fonte y>760, corpo liso) o resto estica ate o fim do palco sem
+  // amostrar a fileira do Tomeli (y>=1520). Esquerda VISIVEL fixa em
+  // p.x-46 (slot0 291 -> 245 = direita do Bird, folga zero; margem
+  // transparente do crop normal medida = 36px).
+  var dw=bent?113:124;
+  var butt=zueiraButtY(p);
+  var y0=bent?butt-320*0.27:p.top;
+  var dh=985-y0;
+  var x0=bent?p.x-46:p.x-46-36*dw/314;
+  var headDst=760*0.27; // destino da cabeca/bundinha no entortado
+  function srcY(dst){ // destino (0..dh) -> fonte
+    if(!bent)return dst/(dw/314);
+    if(dst<=headDst)return dst/0.27;
+    return 760+(dst-headDst)*(1520-760)/(dh-headDst);
+  }
+  var slices=18,amp=bent?2.2:1.0; // so a animacaozinha tremida, leve
+  for(var s2=0;s2<slices;s2++){
+    var d0=dh*s2/slices,d1=dh*(s2+1)/slices;
+    var sy0=srcY(d0),sy1=srcY(d1);
+    var wob=Math.sin(frame*0.42+p.sway+(d0/dh)*2.2)*amp*(1-(d0/dh)*0.75);
+    ctx.drawImage(im,sx,sy0,sw,(sy1-sy0)+2,
+      x0+wob,y0+d0,dw,(d1-d0)+2);
   }
 }
 function drawZueira(){
@@ -1031,14 +1067,25 @@ function draw(){
     // (46-76); Irmãos Piologo entra em fade (92-126), segura e sai (166-207).
     var f=screen==='splash'?0:introFrame;
     if(screen==='splash'||f<=76){
+      // v37 logo HD (data-v37.js) + montagem mais suave: bloco pixel
+      // menor/fino (18->1 com easing), escala discreta 0,96->1 e fade
+      // com smoothstep; tempos iguais (monta 0-34, fade 46-76) e
+      // tamanho/posicao finais iguais (262x169).
+      var pf=Math.min(1,f/34),ef=1-Math.pow(1-pf,2);
       var aF=screen==='splash'?1:(f<=46?1:Math.max(0,1-(f-46)/30));
-      var block=screen==='splash'?1:(f<34?Math.max(1,Math.round(26*(1-f/34))):1); // v18 splash: logo formado em HD (antes bloco 24 parado = baixa resolucao)
-      drawPixelated(IMG.f2f,320,470-UI_UP,262,169,block,aF); // v32 logo da intro mais pro meio
+      aF=aF*aF*(3-2*aF);
+      var block=screen==='splash'?1:(f<34?Math.max(1,Math.round(18*(1-ef))):1);
+      var scF=screen==='splash'?1:0.96+0.04*ef;
+      drawPixelated(IMG.f2f,320,470-UI_UP,262*scF,169*scF,block,aF); // v32 logo da intro mais pro meio
     }
     if(screen==='intro'&&f>=92){
+      // v37 idem Piologo HD: fade 92-126 / segura / sai 166-207 com
+      // smoothstep e escala discreta, 308x402 final igual.
       var aP=f<126?(f-91)/35:(f<=166?1:Math.max(0,1-(f-166)/41));
-      ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,aP));
-      drawSmooth(IMG.piologo,320-154,432-201-UI_UP,308,402); // v32 idem
+      aP=Math.max(0,Math.min(1,aP));aP=aP*aP*(3-2*aP);
+      var scP=f<126?0.97+0.03*aP:(f<=166?1:0.99+0.01*aP);
+      ctx.save();ctx.globalAlpha=aP;
+      drawSmooth(IMG.piologo,320-154*scP,432-201*scP-UI_UP,308*scP,402*scP); // v32 idem
       ctx.restore();
     }
     ctx.restore();return;
