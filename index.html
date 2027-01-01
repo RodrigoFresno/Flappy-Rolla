@@ -745,16 +745,19 @@ function stepZueira(){
 // e botoes de resetar/menu nos mesmos lugares e visual). So mudam os
 // numeros, a medalha e o destino dos botoes.
 function drawGameOverBox(score,best,newBest,medalImg,restartId,menuId){
+  // v33 ordem do Rodrigo: placar e RESTART/MENU mais pro meio da tela
+  // alta (sobem UI_UP, igual aos menus da v32). Mesma caixa nos dois modos.
+  var gy=UI_UP;
   ctx.fillStyle='rgba(10,40,50,0.55)';ctx.fillRect(0,-OFF_Y,W,VIEW_H);
-  ctx.fillStyle='#f7e3a1';ctx.fillRect(80,180,480,520);ctx.strokeStyle='#8a6d2f';ctx.lineWidth=6;ctx.strokeRect(83,183,474,514);
-  text('Game Over',320,260,64,'#ff7a00');
-  drawCenteredSmooth(IMG[medalImg],215,430,170);
-  text('MEDAL',215,545,24,'#e86a00');
-  text('SCORE',430,360,28,'#e86a00');text(String(score),430,420,72,'#ff7a00');
-  text('BEST',430,500,28,'#e86a00');text(String(best),430,560,72,'#ff7a00');
-  if(newBest)text('★ NEW! ★',320,640,36,'#c00');
-  imgButton(restartId,578,110,757,200,38,{hitX:100,hitY:740,hitW:220,hitH:76});
-  imgButton(menuId,582,355,754,150,47,{hitX:330,hitY:740,hitW:200,hitH:76});
+  ctx.fillStyle='#f7e3a1';ctx.fillRect(80,180-gy,480,520);ctx.strokeStyle='#8a6d2f';ctx.lineWidth=6;ctx.strokeRect(83,183-gy,474,514);
+  text('Game Over',320,260-gy,64,'#ff7a00');
+  drawCenteredSmooth(IMG[medalImg],215,430-gy,170);
+  text('MEDAL',215,545-gy,24,'#e86a00');
+  text('SCORE',430,360-gy,28,'#e86a00');text(String(score),430,420-gy,72,'#ff7a00');
+  text('BEST',430,500-gy,28,'#e86a00');text(String(best),430,560-gy,72,'#ff7a00');
+  if(newBest)text('★ NEW! ★',320,640-gy,36,'#c00');
+  imgButton(restartId,578,110,757-gy,200,38,{hitX:100,hitY:740-gy,hitW:220,hitH:76});
+  imgButton(menuId,582,355,754-gy,150,47,{hitX:330,hitY:740-gy,hitW:200,hitH:76});
 }
 function drawZueiraPipe(im,p){
   // distorcao tremida medida no video: fatias horizontais deslocadas em
@@ -828,7 +831,7 @@ function drawZueira(){
     text('+1',pp.x,pp.y,56,'#ffd400');ctx.restore();
   });
   ctx.restore();
-  text(String(Z.count),320,80,84,'#fff'); // pontuacao igualzinha a do jogo normal, sem escrito nenhum
+  text(String(Z.count),320,80-UI_UP,84,'#fff'); // v33 placar igual ao normal, mais pro meio
   if(Z.over){
     // mesma caixa de quando perde do jogo normal, nao uma inventada:
     // SCORE = canos coxados, BEST = recorde do modo, medalha do Tomeli
@@ -842,8 +845,22 @@ function drawZueira(){
     text('toque pra voar!',320,186,32,'#111');
   }
   // perdeu: so a caixa igual a do jogo normal (resetar/menu), sem o voltar
-  // por cima; jogando, mesmo botao e tamanho do jogo normal, la em cima
-  if(!Z.over)imgButton('voltar',565,18,18,214,85);
+  // por cima. Jogando: v33 ordem do Rodrigo -- voltar la em cima e so o
+  // simbolo (sem texto/botao grande), seta pixel no canto superior.
+  if(!Z.over){
+    var bx=18,by=90-OFF_Y; // topo fisico, abaixo da barra de status
+    ctx.save();ctx.fillStyle='#fff';ctx.strokeStyle='#111';ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(bx+32,by+32,30,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // simbolo de voltar: << pixel (dois chevrons), sem texto
+    ctx.strokeStyle='#111';ctx.lineWidth=9;ctx.lineCap='square';ctx.lineJoin='miter';
+    ctx.beginPath();
+    ctx.moveTo(bx+36,by+18);ctx.lineTo(bx+20,by+32);ctx.lineTo(bx+36,by+46);
+    ctx.moveTo(bx+52,by+18);ctx.lineTo(bx+36,by+32);ctx.lineTo(bx+52,by+46);
+    ctx.stroke();
+    ctx.restore();
+    buttons.push({x:bx-6,y:by-6,w:76,h:76,id:'voltar',
+      fx:{kind:'generic',x:bx,y:by,w:64,h:64,label:'<<',size:36,downColor:'#111'}});
+  }
 }
 
 function drawBackground(moving){
@@ -1208,7 +1225,7 @@ function draw(){
     });
     if(G.flash>0){ctx.fillStyle='rgba(255,255,255,'+(G.flash/4)+')';ctx.fillRect(0,-OFF_Y,W,VIEW_H);}
     // HUD
-    text(String(G.score),320,80,84,'#fff');
+    text(String(G.score),320,80-UI_UP,84,'#fff'); // v33 idem
     if(G.started&&!G.over){
       // Tela estendida: som/pausa sobem para perto do topo (abaixo da barra
       // de status); sem extensao, posicao original. Toque acompanha o desenho.
