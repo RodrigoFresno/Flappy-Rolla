@@ -107,7 +107,7 @@ function resizeView(){
     // caso o wrap passa da tela e o excesso sai por baixo (top:0,
   // alvo = altura fisica + 47: reportado 797/fisico 844 -> 891,
     // bottom:auto), sem faixa. O marcador DIAG mostra as medidas reais.
-    ih=Math.max(window.innerHeight||0,(window.screen&&window.screen.height)||0)+47;
+    ih=Math.max(window.innerHeight||0,(window.screen&&window.screen.height)||0); // v30 Preset Rodrigo: altura FISICA (844 no 16e), sem +47 que criava a faixa morta embaixo
   }else{
     ih=Math.max(window.innerHeight||0,screenH,measured)||960;
   }
@@ -130,7 +130,7 @@ function resizeView(){
   var dispW=wrap.clientWidth||iw;
   var rs=Math.max(1,Math.min(2,(dispW*dpr)/W));
   if(Math.abs(vh-VIEW_H)>2||cv.width!==Math.round(W*rs)||Math.abs(rs-RS)>0.01){
-    VIEW_H=vh;OFF_Y=Math.round((VIEW_H-H)/2);RS=rs;
+    VIEW_H=vh;OFF_Y=VIEW_H-H;RS=rs; // v30 ordem do Rodrigo: jogo descido ate o limite inferior, extensao toda em cima (ceu/blur), sem faixa morta embaixo
     cv.width=Math.round(W*RS);cv.height=Math.round(VIEW_H*RS);
     ctx.imageSmoothingEnabled=false;
     if(typeof fadeCanvas!=='undefined'){fadeCanvas.width=cv.width;fadeCanvas.height=cv.height;}
@@ -795,10 +795,11 @@ function drawZueira(){
   var sorted=Z.pipes.slice().sort(function(a,b){var la=a.state==='leaving'?1:0,lb=b.state==='leaving'?1:0;return lb-la||b.x-a.x;}); // saindo atras de tudo
   sorted.forEach(function(p){
     if(!ready)return;
+    ctx.save();ctx.beginPath();ctx.rect(0,-OFF_Y,W,GROUND_Y+48+OFF_Y);ctx.clip(); // v30 cano entra no chao e para, nao vaza pra terra
     ctx.save();ctx.globalAlpha=p.alpha;
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     drawZueiraPipe(im,p);
-    ctx.restore();ctx.imageSmoothingEnabled=false;
+    ctx.restore();ctx.restore();ctx.imageSmoothingEnabled=false;
   });
   // Entrada: cutscene original cut0 (celulas 463x215, 6 colunas) na escala
   // do tamanho atual do modo -- frame final (char 165px na folha) casa com
@@ -1086,9 +1087,9 @@ function draw(){
           drawImg(IMG.pipe_bottom,b.x,botY,110,525);
           ctx.restore();
         }else{
-          if(OFF_Y>0&&botEnd<viewBot&&IMG.pipe_bottom&&IMG.pipe_bottom.naturalWidth)
-            ctx.drawImage(IMG.pipe_bottom,0,405,147,120,b.x,botEnd-2,110,viewBot-botEnd+2);
+          ctx.save();ctx.beginPath();ctx.rect(0,-OFF_Y,W,GROUND_Y+48+OFF_Y);ctx.clip(); // v30 cano para no chao, sem vazar pra area morta
           drawImg(IMG.pipe_bottom,b.x,botY,110,525);
+          ctx.restore();
         }
       }
       if(b.photo){drawImg(IMG.polaroid,b.x+150,b.photoY,44,66);text(String(b.photo),b.x+172,b.photoY+30,22,'#111');}
@@ -1469,23 +1470,54 @@ function videoSetLoading(txt){
   else ld.style.display='none';
 }
 
-// v29: clicar em VIDEO abre o player nativo do iPhone em tela cheia com
-// o arquivo ja virado 90 graus nos pixels; acabou ou fechou, volta ao
-// portrait nos EXTRAS. Sem giro CSS nem trava de orientacao pela pagina.
+// v27: clicar em VIDEO vira tela cheia total (landscape) automaticamente;
+// acabou ou fechou, volta ao portrait nos EXTRAS. iPhone: o fullscreen
+// nativo do video (webkitEnterFullscreen) gira sozinho pro landscape.
+// Se a plataforma recusar (sem gesto, standalone), gira o player via CSS
+// ocupando a tela inteira. Limite iOS: nao da pra travar a orientacao do
+// aparelho por pagina; quem gira e o player nativo.
 var videoFsTried=false;
+function videoRotateFallback(on){
+  var ov=document.getElementById('videoOverlay'),vp=document.getElementById('videoPlayer'),
+      vc=document.getElementById('videoClose');
+  if(!ov||!vp)return;
+  if(on){
+    ov.style.flexDirection='row';
+    vp.style.width='100vh';vp.style.height='100vw';vp.style.maxHeight='none';
+    vp.style.transform='rotate(90deg)';vp.style.flex='none';
+    if(vc)vc.style.display='none';
+  }else{
+    ov.style.flexDirection='column';
+    vp.style.width='100%';vp.style.height='';vp.style.maxHeight='82vh';
+    vp.style.transform='';vp.style.flex='';
+    if(vc)vc.style.display='';
+  }
+}
 function videoEnterFullscreen(){
   if(!videoOpen||videoFsTried)return;videoFsTried=true;
-  var vp=document.getElementById('videoPlayer');
+  var vp=document.getElementById('videoPlayer'),ov=document.getElementById('videoOverlay');
   if(!vp)return;
-  // v29: o arquivo ja vem virado 90 graus nos pixels (360x640); o player
-  // nativo do iPhone abre em tela cheia com o video deitado, sem giro CSS.
-  try{if(vp.webkitEnterFullscreen){vp.webkitEnterFullscreen();return;}}catch(e){}
   try{
-    var req=vp.requestFullscreen||vp.webkitRequestFullscreen;
-    if(req){var r=req.call(vp);if(r&&r.catch)r.catch(function(){});}
+    if(vp.webkitEnterFullscreen){vp.webkitEnterFullscreen();
+      setTimeout(function(){if(videoOpen&&!vp.webkitDisplayingFullscreen)videoRotateFallback(true);},700);
+      return;}
   }catch(e){}
+  try{
+    var el=ov||vp;
+    var req=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(req){
+      var r=req.call(el);
+      var lock=function(){try{if(window.screen.orientation&&window.screen.orientation.lock)window.screen.orientation.lock('landscape').catch(function(){});}catch(e){}};
+      if(r&&r.then)r.then(lock).catch(function(){videoRotateFallback(true);});
+      else lock();
+      return;
+    }
+  }catch(e){}
+  videoRotateFallback(true);
 }
 function videoExitFullscreen(){
+  videoRotateFallback(false);
+  try{if(window.screen.orientation&&window.screen.orientation.unlock)window.screen.orientation.unlock();}catch(e){}
   try{
     if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
     else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
@@ -1503,10 +1535,10 @@ function playVideoBlob(){
 }
 function ensureVideoDownload(){
   if(videoFetchStarted)return;videoFetchStarted=true;
-  // Oficial v29: o video virado nao existe como .mp4 no repo (conector so sobe
-  // texto); vem em chunks base64 video-v29-NN.txt, baixados com progresso
+  // Oficial v23: o video nao existe como .mp4 no repo (conector so sobe
+  // texto); vem em chunks base64 video-v23-NN.txt, baixados com progresso
   // ao entrar nos EXTRAS e remontados em Blob, mesma UX da caixa v32.
-  var total=19,got=0,partes=new Array(total),proximo=0,ativas=0;
+  var total=17,got=0,partes=new Array(total),proximo=0,ativas=0;
   function progresso(){
     if(videoOpen)videoSetLoading('CARREGANDO\u2026 '+Math.min(99,Math.floor(got/total*100))+'%');
   }
@@ -1529,7 +1561,7 @@ function ensureVideoDownload(){
   function puxa(){
     if(proximo>=total){if(ativas===0)termina();return;}
     var idx=proximo++;ativas++;
-    var nome='video-v29-'+(idx+1<10?'0':'')+(idx+1)+'.txt';
+    var nome='video-v23-'+(idx+1<10?'0':'')+(idx+1)+'.txt';
     fetch(nome).then(function(r){
       if(!r.ok)throw new Error('http '+r.status);
       return r.text();

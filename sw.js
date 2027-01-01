@@ -1,4 +1,4 @@
-const CACHE='flappy-rola-v29';
+const CACHE='flappy-rola-v30';
 const ICONS=["icon.png","apple-touch-icon.png"];
 self.addEventListener('install',e=>{
   // Pre-cache sem HTTP cache: nao guardar um index velho ja na instalacao.
@@ -19,7 +19,7 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const url=new URL(e.request.url);
   if(url.pathname.endsWith('.mp3'))return; // sons sempre da rede, sem interceptar
-  if(/video-v29-\d+\.txt$/.test(url.pathname))return; // chunks do video: rede, sem cache
+  if(/video-v23-\d+\.txt$/.test(url.pathname))return; // chunks do video: rede, sem cache
   const isPage=e.request.mode==='navigate'||url.pathname.endsWith('/')||url.pathname.endsWith('/index.html');
   if(isPage){
     // Stale-while-revalidate na pagina: responde NA HORA com o cache, o
