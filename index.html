@@ -1468,12 +1468,66 @@ function videoSetLoading(txt){
   if(txt){ld.textContent=txt;ld.style.display='block';}
   else ld.style.display='none';
 }
+
+// v27: clicar em VIDEO vira tela cheia total (landscape) automaticamente;
+// acabou ou fechou, volta ao portrait nos EXTRAS. iPhone: o fullscreen
+// nativo do video (webkitEnterFullscreen) gira sozinho pro landscape.
+// Se a plataforma recusar (sem gesto, standalone), gira o player via CSS
+// ocupando a tela inteira. Limite iOS: nao da pra travar a orientacao do
+// aparelho por pagina; quem gira e o player nativo.
+var videoFsTried=false;
+function videoRotateFallback(on){
+  var ov=document.getElementById('videoOverlay'),vp=document.getElementById('videoPlayer'),
+      vc=document.getElementById('videoClose');
+  if(!ov||!vp)return;
+  if(on){
+    ov.style.flexDirection='row';
+    vp.style.width='100vh';vp.style.height='100vw';vp.style.maxHeight='none';
+    vp.style.transform='rotate(90deg)';vp.style.flex='none';
+    if(vc)vc.style.display='none';
+  }else{
+    ov.style.flexDirection='column';
+    vp.style.width='100%';vp.style.height='';vp.style.maxHeight='82vh';
+    vp.style.transform='';vp.style.flex='';
+    if(vc)vc.style.display='';
+  }
+}
+function videoEnterFullscreen(){
+  if(!videoOpen||videoFsTried)return;videoFsTried=true;
+  var vp=document.getElementById('videoPlayer'),ov=document.getElementById('videoOverlay');
+  if(!vp)return;
+  try{
+    if(vp.webkitEnterFullscreen){vp.webkitEnterFullscreen();return;}
+  }catch(e){}
+  try{
+    var el=ov||vp;
+    var req=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(req){
+      var r=req.call(el);
+      var lock=function(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});}catch(e){}};
+      if(r&&r.then)r.then(lock).catch(function(){videoRotateFallback(true);});
+      else lock();
+      return;
+    }
+  }catch(e){}
+  videoRotateFallback(true);
+}
+function videoExitFullscreen(){
+  videoRotateFallback(false);
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
+  try{
+    if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
+    else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
+  }catch(e){}
+  var vp=document.getElementById('videoPlayer');
+  try{if(vp&&vp.webkitDisplayingFullscreen&&vp.webkitExitFullscreen)vp.webkitExitFullscreen();}catch(e){}
+}
 function playVideoBlob(){
   var vp=document.getElementById('videoPlayer');if(!vp||!videoBlobUrl)return;
   if(vp.getAttribute('src')!==videoBlobUrl)vp.src=videoBlobUrl;
   vp.muted=false;vp.volume=1;
   var p=vp.play();
-  if(p&&p.then)p.then(function(){videoSetLoading(null);}).catch(function(){videoSetLoading('TOQUE NO ▶');});
+  if(p&&p.then)p.then(function(){videoSetLoading(null);videoEnterFullscreen();}).catch(function(){videoSetLoading('TOQUE NO ▶');});
   else videoSetLoading(null);
 }
 function ensureVideoDownload(){
@@ -1517,17 +1571,18 @@ function ensureVideoDownload(){
 function openVideo(){
   var ov=document.getElementById('videoOverlay'),vp=document.getElementById('videoPlayer');
   if(!ov||!vp)return;
-  videoOpen=true;
+  videoOpen=true;videoFsTried=false;
   ov.style.display='flex';setBGMVol(0);
   if(AC&&AC.state==='running')AC.suspend();
   var wrap=document.getElementById('wrap');if(wrap)wrap.style.visibility='hidden';
   var bf=document.getElementById('bottomFill');if(bf)bf.style.visibility='hidden';
   ensureVideoDownload();
   if(videoBlobUrl)playVideoBlob();
-  else if(vp.getAttribute('src')){vp.muted=false;vp.volume=1;var p=vp.play();if(p&&p.catch)p.catch(function(){videoSetLoading('TOQUE NO ▶');});}
+  else if(vp.getAttribute('src')){vp.muted=false;vp.volume=1;var p=vp.play();if(p&&p.then)p.then(function(){videoEnterFullscreen();}).catch(function(){videoSetLoading('TOQUE NO ▶');});}
   else videoSetLoading('CARREGANDO…');
 }
 function closeVideo(){
+  videoExitFullscreen();
   var ov=document.getElementById('videoOverlay'),vp=document.getElementById('videoPlayer');
   if(vp)vp.pause();
   if(ov)ov.style.display='none';
@@ -1543,7 +1598,11 @@ function closeVideo(){
 (function(){
   var vp=document.getElementById('videoPlayer');
   if(!vp)return;
-  vp.addEventListener('playing',function(){videoSetLoading(null);});
+  vp.addEventListener('playing',function(){videoSetLoading(null);videoEnterFullscreen();});
+  vp.addEventListener('ended',function(){if(videoOpen)closeVideo();});
+  vp.addEventListener('webkitendfullscreen',function(){if(videoOpen)closeVideo();});
+  document.addEventListener('fullscreenchange',function(){if(videoOpen&&!document.fullscreenElement)closeVideo();});
+  document.addEventListener('webkitfullscreenchange',function(){if(videoOpen&&!document.webkitFullscreenElement)closeVideo();});
   vp.addEventListener('waiting',function(){if(videoOpen&&videoBlobUrl)videoSetLoading('CARREGANDO…');});
 })();
 document.getElementById('videoClose').addEventListener('click',function(){tocaSom(36);closeVideo();});
@@ -1635,7 +1694,7 @@ requestAnimationFrame(loop);
 window.FR={get screen(){return screen;},get overlay(){return overlay;},get G(){return G;},get save(){return save;},
   get photos(){return photos;},get achieves(){return achieves;},
   get crossfade(){return crossfade;},get Z(){return Z;},get selIndex(){return selIndex;},get rs(){return RS;},get canvasW(){return cv.width;},get canvasH(){return cv.height;},get smoothing(){return ctx.imageSmoothingEnabled;},get homeBirdHeld(){return homeBirdHeld;},get diag(){return DIAG;},get diagVis(){return DIAG_VIS;},get viewH(){return VIEW_H;},get offY(){return OFF_Y;},get topAlert(){return topAlert;},get pressedFx(){return pressedFx;},get buttons(){return buttons;},get zueira(){return Z;},
-  go:function(s){screen=s;},flap:flap,newGame:newGame,changeSel:changeSel,unlockAll:unlockAll,
+  go:function(s){screen=s;},openVideo:openVideo,closeVideo:closeVideo,get videoOpen(){return videoOpen;},flap:flap,newGame:newGame,changeSel:changeSel,unlockAll:unlockAll,
   setUnlocked:function(n){save.caracterUnlocked=n;persist();}};
 })();
 </script>
